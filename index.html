@@ -70,7 +70,8 @@
   .stk-tools button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
   .stk-tools button:disabled { opacity: .35; }
   .stk-tools .hint { margin-left: auto; }
-  .lookfx.film { opacity: 1; mix-blend-mode: multiply; background: radial-gradient(90% 90% at 50% 50%, transparent 55%, rgba(60,40,20,.35)); }
+  .lookfx.film { opacity: 1; mix-blend-mode: normal; background: radial-gradient(55% 60% at 0% 20%, rgba(255,130,50,.22), transparent 70%),
+                 radial-gradient(90% 90% at 50% 50%, transparent 55%, rgba(50,32,18,.32)); }
   /* 네 모서리 브래킷 */
   .brackets { position: absolute; inset: 22px; z-index: 2; pointer-events: none; --b: rgba(255,255,255,.9); --l: 44px; --t: 3px;
     background:
@@ -756,7 +757,9 @@
     none:  { name: "원본" },
     soft:  { name: "뽀샤시", css: "brightness(1.08) contrast(.9) saturate(1.06)", b: 1.08, c: .9, s: 1.06, warm: 4, bloom: .3 },
     mono:  { name: "흑백", css: "grayscale(1) contrast(1.12) brightness(1.03)", b: 1.03, c: 1.12, s: 0 },
-    film:  { name: "필름", css: "contrast(.94) saturate(.82) sepia(.2) brightness(1.03)", b: 1.03, c: .94, s: .82, warm: 14, fade: 22, grain: 12, vignette: .35 },
+    // 필름: 바랜 검정 + 부드러운 하이라이트, 그림자는 살짝 청록·밝은 곳은 따뜻하게, 입자, 밝은 곳 주변 붉은 번짐(헐레이션), 가장자리 빛샘
+    film:  { name: "필름", css: "contrast(.9) saturate(.84) sepia(.24) brightness(1.04)", b: 1.03, c: .9, s: .84, warm: 8, fade: 28, grain: 18,
+             shoulder: 205, split: { sh: [-7, 3, 9], hi: [12, 5, -9] }, halation: .32, leak: .26, vignette: .3 },
     grace: { name: "은혜의 빛", css: "brightness(1.07) contrast(.94) saturate(1.08) sepia(.16)", b: 1.07, c: .94, s: 1.08, warm: 16, bloom: .38, rays: true },
   };
   let look = LOOKS[C.look] ? C.look : "none", frame = defStyle();
@@ -766,17 +769,36 @@
     const ctx = c.getContext("2d"), W2 = c.width, H2 = c.height;
     const img = ctx.getImageData(0, 0, W2, H2), d = img.data;
     const b = L.b || 1, ct = L.c || 1, sat = L.s ?? 1, warm = L.warm || 0, fade = L.fade || 0, grain = L.grain || 0;
+    const sh = L.split && L.split.sh, hi = L.split && L.split.hi, sho = L.shoulder || 0;
+    const roll = (v) => v > sho ? sho + (v - sho) * .55 : v;   // 하이라이트를 부드럽게 눌러 줌 (필름처럼 하얗게 날아가지 않게)
     for (let k = 0; k < d.length; k += 4) {
       let r = d[k] * b, g = d[k + 1] * b, bl = d[k + 2] * b;
       r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; bl = (bl - 128) * ct + 128;
       const y = r * .299 + g * .587 + bl * .114;
       r = y + (r - y) * sat; g = y + (g - y) * sat; bl = y + (bl - y) * sat;
       r += warm; g += warm * .4; bl -= warm * .6;
+      if (sh) { const w = Math.min(1, Math.max(0, y / 255)), iw = 1 - w; r += sh[0] * iw + hi[0] * w; g += sh[1] * iw + hi[1] * w; bl += sh[2] * iw + hi[2] * w; }
+      if (sho) { r = roll(r); g = roll(g); bl = roll(bl); }
       if (fade) { const f = (255 - fade) / 255; r = fade + r * f; g = fade + g * f; bl = fade + bl * f; }
-      if (grain) { const n = (Math.random() - .5) * grain * 2; r += n; g += n; bl += n; }
+      if (grain) { const n = (Math.random() - .5) * grain * 2 * (sh ? 1 - Math.abs(y - 128) / 200 : 1); r += n; g += n * .96; bl += n * .92; }
       d[k] = r; d[k + 1] = g; d[k + 2] = bl;
     }
     ctx.putImageData(img, 0, 0);
+    if (L.halation) {   // 밝은 곳 주변으로 붉게 번지는 빛 (필름 특유의 헐레이션)
+      const t = document.createElement("canvas"); t.width = Math.max(1, Math.round(W2 / 24)); t.height = Math.max(1, Math.round(H2 / 24));   // 작게 줄였다 키워서 번지게 (사파리는 캔버스 blur를 지원하지 않음)
+      const tx = t.getContext("2d"); tx.drawImage(c, 0, 0, t.width, t.height);
+      const td = tx.getImageData(0, 0, t.width, t.height), q = td.data;
+      for (let k = 0; k < q.length; k += 4) { const y = q[k] * .299 + q[k + 1] * .587 + q[k + 2] * .114, a = Math.max(0, (y - 175) / 80); q[k] = 255; q[k + 1] = 105; q[k + 2] = 55; q[k + 3] = Math.min(255, a * 255); }
+      tx.putImageData(td, 0, 0);
+      ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = L.halation; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(t, 0, 0, W2, H2); ctx.restore();
+    }
+    if (L.leak) {   // 가장자리 빛샘: 사진마다 왼쪽/오른쪽 위 중 한 곳에 따뜻한 빛이 살짝
+      const left = Math.random() < .5, cx = left ? -W2 * .05 : W2 * 1.05, cy = H2 * (.1 + Math.random() * .3);
+      const lg = ctx.createRadialGradient(cx, cy, 0, cx, cy, W2 * .55);
+      lg.addColorStop(0, `rgba(255,120,40,${L.leak})`); lg.addColorStop(.45, `rgba(255,160,70,${L.leak * .45})`); lg.addColorStop(1, "rgba(255,170,80,0)");
+      ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.fillStyle = lg; ctx.fillRect(0, 0, W2, H2); ctx.restore();
+    }
     if (L.bloom) {   // 은은하게 번지는 빛: 작게 줄였다 키운 사본을 밝게 겹침
       const t = document.createElement("canvas"); t.width = Math.round(W2 / 10); t.height = Math.round(H2 / 10);
       t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
@@ -855,7 +877,7 @@
       bt.innerHTML = `<div class="fbox"><img class="fimg" alt="" src="${frameImage(layout, k, 420)}"></div><div class="card-meta"><strong></strong></div>`;
       bt.querySelector("strong").textContent = St.name;
       bt.setAttribute("aria-label", St.name + " 디자인");
-      bt.onclick = () => { frame = k; applyLayout(); renderPick(); renderChips(); };
+      bt.onclick = () => { frame = k; if (k === "film" && LOOKS.film) { look = "film"; previewLook(); } applyLayout(); renderPick(); renderChips(); };   // 필름 카메라 프레임은 필름 필터와 함께
       grid.appendChild(bt);
     }
     $("pickPreview").src = frameImage(layout, frame, 1100);
@@ -955,7 +977,7 @@
 
   // ---- 주님과 함께 ----
   const JESUS_POSES = ["예수님과 반쪽 하트", "머리 위로 하트", "예수님이 나를 가리켜요", "예수님과 어깨동무"];
-  const withJesus = () => !!(STYLES[frame] && STYLES[frame].over && jesusReady);
+  const withJesus = () => !!(STYLES[frame] && STYLES[frame].needs === "jesus" && jesusReady);
   const poseIdx = (i) => (shots[i] && shots[i].pose != null ? shots[i].pose : i);
   // 카메라 화면 왼쪽에 지금 컷의 예수님 (거울 모드여도 이미지는 그대로)
   let guidePose = 0;
