@@ -251,6 +251,13 @@
   .hero { z-index: 3; }
   .hero.wait > * { opacity: 0; animation: none; }
   .home.has-video { display: block; background: #b9ad9c; padding: 0; }
+  /* 영상 없는 시작 화면: 크림색 바탕에 글자만, 가운데 정렬 */
+  .home.plain { background: radial-gradient(ellipse 80% 70% at 50% 38%, #FBF7F0 0%, #F3ECE0 60%, #EAE1D2 100%); }
+  .home.plain::before { display: none; }
+  .home.plain .hero { justify-content: center; }
+  .home.plain .hero-title, .home.plain .hero-verse, .home.plain .hero-ref { text-shadow: none; }
+  .home.plain .hero-cta { margin-top: min(9vh, 80px); background: var(--ink); color: #FBF6EC; border-color: transparent; box-shadow: 0 16px 34px -20px rgba(58,48,41,.55); }
+  .home.plain .hero-cta span { color: rgba(251,246,236,.75); }
   .home.has-video::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
                             background: radial-gradient(ellipse 60% 48% at 50% 22%, rgba(255,246,228,.5), rgba(255,246,228,0) 70%),
                                         radial-gradient(ellipse 85% 80% at 50% 45%, rgba(40,30,20,0) 55%, rgba(40,30,20,.32) 100%); }
@@ -1292,7 +1299,8 @@
   // 홈 배경 루프 영상: 홈 화면일 때만 재생 (배터리·카메라 성능)
   const vids = [...document.querySelectorAll("#homeBg video")];
   let vOn = 0, homeVidOk = false;
-  if (C.homeVideo || C.homeIntro) { homeVidOk = true; $("home").classList.add("has-video"); $("hero").hidden = false; }
+  if (C.homeVideo || C.homeIntro || C.homePlain) { homeVidOk = true; $("home").classList.add("has-video"); $("hero").hidden = false; }
+  if (C.homePlain && !C.homeVideo && !C.homeIntro) $("home").classList.add("plain");   // 영상 없는 담백한 시작 화면
   if (C.homeVideo) {
     $("homeBg").hidden = false;
     vids.forEach((v, i) => {
