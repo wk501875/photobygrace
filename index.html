@@ -259,16 +259,22 @@
   .hero-title { margin: 0; font-family: "Italiana", "Cormorant Garamond", Georgia, serif; font-weight: 400; text-transform: uppercase;
                 font-size: min(9.5vw, 13vh); line-height: 1; letter-spacing: .08em; padding-left: .08em; white-space: nowrap;
                 text-shadow: 0 0 40px rgba(255,248,232,.55); }
-  .hero-verse { margin: min(5.5vh, 48px) 0 0; font-family: "Gowun Batang", serif; font-size: clamp(20px, min(2.6vw, 3.6vh), 34px); letter-spacing: .02em;
+  .hero-verse { margin: min(4.5vh, 40px) 0 0; font-family: "Gowun Batang", serif; font-weight: 700; font-size: clamp(24px, min(3.4vw, 4.6vh), 46px); letter-spacing: .1em;
                 text-shadow: 0 0 24px rgba(255,248,232,.7); transition: opacity .8s ease; }
-  .hero-ref { margin: 14px 0 0; font-family: "Gowun Batang", serif; font-size: clamp(13px, min(1.4vw, 2vh), 18px); letter-spacing: .18em; color: #5A4D42;
+  .hero-ref { margin: 14px 0 0; font-family: "Gowun Batang", serif; font-size: clamp(13px, min(1.45vw, 2.1vh), 19px); letter-spacing: .06em; color: #5A4D42;
               text-shadow: 0 0 16px rgba(255,248,232,.8); transition: opacity .8s ease; }
   /* 등장: 흐릿 → 또렷, 차례로 */
-  .hero.intro > * { opacity: 0; animation: reveal 1.6s cubic-bezier(.2,.7,.2,1) forwards; }
-  .hero.intro .hero-title { animation-delay: .3s; }
-  .hero.intro .hero-verse { animation-delay: 1.3s; }
-  .hero.intro .hero-ref { animation-delay: 1.9s; }
-  .hero.intro .hero-cta { animation: reveal 1.2s cubic-bezier(.2,.7,.2,1) 2.7s forwards, breathe 3.2s ease-in-out 4s infinite; }
+  .hero.intro > * { opacity: 0; animation: reveal 1.2s cubic-bezier(.2,.7,.2,1) forwards; }
+  .hero.intro .hero-title { animation-delay: .1s; }
+  .hero.intro .hero-verse { animation-delay: .7s; }
+  .hero.intro .hero-ref { animation-delay: 1.2s; }
+  .hero.intro .hero-cta { animation: reveal 1s cubic-bezier(.2,.7,.2,1) 1.7s forwards, breathe 3.2s ease-in-out 3s infinite; }
+  /* 시작 영상 자막 + 마지막 장면에서 천천히 줌인 */
+  .intro-cap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 18vh; margin: 0; text-align: center; pointer-events: none;
+               font-family: "Gowun Batang", serif; font-weight: 700; font-size: clamp(22px, min(3vw, 4.2vh), 40px); letter-spacing: .08em; color: #FBF6EC;
+               text-shadow: 0 2px 18px rgba(30,22,15,.55); opacity: 0; filter: blur(8px); transition: opacity .7s ease, filter .7s ease; }
+  .intro-cap.on { opacity: 1; filter: blur(0); }
+  .home-intro.hold { animation: drift 40s ease-in-out infinite alternate; transform-origin: 50% 40%; }
   @keyframes reveal { from { opacity: 0; filter: blur(14px); transform: translateY(8px); } to { opacity: 1; filter: blur(0); transform: none; } }
   /* 대기 중 배경이 아주 천천히 줌인 */
   .home.has-video .home-bg { animation: drift 40s ease-in-out infinite alternate; transform-origin: 50% 40%; will-change: transform; }
@@ -305,7 +311,7 @@
   @media (orientation: portrait) {
     .hero { padding-top: max(11vh, env(safe-area-inset-top, 0px)); }
     .hero-title { font-size: min(11vw, 9vh); white-space: normal; line-height: 1.15; }
-    .hero-verse { font-size: clamp(18px, 4.2vw, 30px); }
+    .hero-verse { font-size: clamp(22px, 5vw, 38px); }
   }
   .back { align-self: flex-start; border: 0; background: transparent; padding: 6px 0; font-size: 15px; color: var(--mute); cursor: pointer; }
   @media (max-width: 900px), (orientation: portrait) {
@@ -417,6 +423,7 @@
   <video class="home-intro" id="homeIntro" muted playsinline preload="auto" aria-hidden="true" hidden></video>
   <div class="home-veil" id="homeVeil" aria-hidden="true"></div>
   <p class="home-skip" id="homeSkip" hidden>터치하면 건너뛰기</p>
+  <p class="intro-cap" id="introCap" aria-live="polite"></p>
   <div class="hero" id="hero" hidden>
     <h1 class="hero-title" id="heroTitle"></h1>
     <p class="hero-verse" id="heroVerse"></p>
@@ -1263,12 +1270,13 @@
   // 홈 배경 루프 영상: 홈 화면일 때만 재생 (배터리·카메라 성능)
   const vids = [...document.querySelectorAll("#homeBg video")];
   let vOn = 0, homeVidOk = false;
+  if (C.homeVideo || C.homeIntro) { homeVidOk = true; $("home").classList.add("has-video"); $("hero").hidden = false; }
   if (C.homeVideo) {
-    homeVidOk = true; $("homeBg").hidden = false; $("home").classList.add("has-video"); $("hero").hidden = false;
+    $("homeBg").hidden = false;
     vids.forEach((v, i) => {
       if (i === 0) v.poster = C.homePoster || "";
       v.src = C.homeVideo;
-      v.onerror = () => { homeVidOk = false; $("homeBg").hidden = true; $("home").classList.remove("has-video"); $("hero").hidden = true; };
+      v.onerror = () => { $("homeBg").hidden = true; if (!C.homeIntro) { homeVidOk = false; $("home").classList.remove("has-video"); $("hero").hidden = true; } };
       // 끝나기 직전에 다른 영상을 처음부터 틀고, 실제로 재생되기 시작하면 바꿔 보여 줌
       v.addEventListener("timeupdate", () => {
         if (i !== vOn || v.paused || !v.duration || v.duration - v.currentTime > .3) return;
@@ -1303,20 +1311,43 @@
     }, 900);
   }
   // 시작 영상: 처음 켤 때, 그리고 한 사람 촬영이 끝나 처음 화면으로 돌아올 때마다
-  let introBound = false;
+  //   homeIntroHold: 끝나면 반복 영상으로 넘어가지 않고 마지막 장면(무지개)에 머물며 천천히 줌인
+  //   homeIntroCaptions: 영상 위 자막 [{from, to, text}], homeIntroTitleAt: 이 시각에 제목·말씀이 나타나기 시작 (초)
+  const HOLD = !!C.homeIntroHold || !C.homeVideo;
+  const CAPS = Array.isArray(C.homeIntroCaptions) ? C.homeIntroCaptions : [];
+  let introBound = false, revealed = false;
+  function endIntro() {
+    if (!introPhase) return;
+    introPhase = false; $("homeSkip").hidden = true; $("introCap").classList.remove("on");
+    if (!HOLD) { introPhase = true; toLoop(); return; }
+    intro.classList.add("hold");
+    if (!revealed) { revealed = true; heroIntro(); }
+  }
+  function skipIntro() {   // 터치하면 바로 마지막 장면 + 제목
+    try { intro.pause(); if (intro.duration) intro.currentTime = Math.max(0, intro.duration - .05); } catch {}
+    endIntro();
+  }
+  function introTick() {
+    if (!introPhase) return;
+    const t = intro.currentTime, cap = CAPS.find(c => t >= c.from && t < c.to), el = $("introCap");
+    if (cap) { if (el.textContent !== cap.text) el.textContent = cap.text; el.classList.add("on"); } else el.classList.remove("on");
+    if (!revealed && C.homeIntroTitleAt != null && t >= C.homeIntroTitleAt) { revealed = true; heroIntro(); }
+    requestAnimationFrame(introTick);
+  }
   function startIntro() {
     if (!(homeVidOk && C.homeIntro)) return false;
     if (!introBound) {
       introBound = true; intro.poster = C.homeIntroPoster || ""; intro.src = C.homeIntro;
-      intro.addEventListener("timeupdate", () => { if (introPhase && intro.duration && intro.duration - intro.currentTime < 1) toLoop(); });
-      intro.addEventListener("ended", () => { if (introPhase) toLoop(); });
-      intro.onerror = () => { if (introPhase) toLoop(); };
+      intro.addEventListener("timeupdate", () => { if (!HOLD && introPhase && intro.duration && intro.duration - intro.currentTime < 1) toLoop(); });
+      intro.addEventListener("ended", endIntro);
+      intro.onerror = () => { if (introPhase) { if (HOLD && !C.homeVideo) { introPhase = false; $("homeSkip").hidden = true; intro.hidden = true; heroIntro(); } else toLoop(); } };
     }
-    introPhase = true; swapping = false;
+    introPhase = true; swapping = false; revealed = false;
+    intro.classList.remove("hold"); $("introCap").classList.remove("on");
     $("hero").classList.remove("intro"); $("hero").classList.add("wait"); intro.hidden = false; $("homeSkip").hidden = false;
     vids.forEach(v => v.pause());
     try { intro.currentTime = 0; } catch {}
-    intro.play().catch(() => toLoop());
+    intro.play().then(() => requestAnimationFrame(introTick)).catch(() => skipIntro());
     return true;
   }
   if ($("home").hidden || !startIntro()) heroIntro();
@@ -1347,7 +1378,12 @@
   $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; syncInstall(); };
   syncInstall();
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
-  function homeVideoPlay(on) { if (!homeVidOk) return; if (on) vids[vOn].play().catch(() => {}); else { vids.forEach(v => v.pause()); if (introPhase) { introPhase = false; intro.pause(); intro.hidden = true; $("homeSkip").hidden = true; } } }
+  function homeVideoPlay(on) {
+    if (!homeVidOk) return;
+    if (on) { if (C.homeVideo && !HOLD) vids[vOn].play().catch(() => {}); return; }
+    vids.forEach(v => v.pause()); intro.pause();
+    if (introPhase) { introPhase = false; $("homeSkip").hidden = true; $("introCap").classList.remove("on"); }
+  }
   function showHome(on) {
     $("home").hidden = !on;
     if (on) { if (!startIntro()) { homeVideoPlay(true); heroIntro(); } syncFs(); if (codeOpen) { codeOpen = false; syncCode(); } } else homeVideoPlay(false);
@@ -1361,7 +1397,7 @@
   $("selDone").onclick = () => completeSelect(false);
   $("nextBtn").onclick = () => { if (!busy) showHome(true); };   // 다음 사람: 맨 처음 시작 영상부터
   $("home").onclick = () => {
-    if (introPhase) { toLoop(); return; }   // 시작 영상 중에는 건너뛰기
+    if (introPhase) { HOLD ? skipIntro() : toLoop(); return; }   // 시작 영상 중에는 건너뛰기
     if (codeOpen && S.eventCode) { $("codeClose").click(); return; }   // 코드 창이 열려 있으면 먼저 닫기
     if (!S.eventCode) { $("codeInput").focus(); $("codeBox").classList.remove("shake"); void $("codeBox").offsetWidth; $("codeBox").classList.add("shake"); return; }   // 운영 코드부터
     if (swapping) return; unlockAudio(); showHome(false); showPick(true); };

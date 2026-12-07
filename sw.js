@@ -1,10 +1,10 @@
 // 앱으로 설치했을 때 빠르게 열리도록: 영상·이미지·스티커·글꼴은 기기에 저장해 두고(cache-first),
 // 화면 코드(html/js)는 항상 새 버전을 먼저 받아요(network-first, 인터넷이 끊기면 저장본).
 // 사진 업로드·다운로드·관리자(/api, /p, /img, /admin)는 건드리지 않아요.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = "static-" + VERSION, PAGES = "pages-" + VERSION;
 const PRECACHE = ["./", "index.html", "config.js", "frames.js", "vendor/qrcode.js", "manifest.webmanifest",
-  "media/home-intro.mp4", "media/home-loop.mp4", "media/home-intro.jpg", "media/home-loop.jpg",
+  "media/intro-grace.mp4", "media/intro-grace.jpg",
   "assets/jesus/1.png", "assets/jesus/2.png", "assets/jesus/3.png", "assets/jesus/4.png"];
 
 self.addEventListener("install", (e) => {
