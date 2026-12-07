@@ -275,5 +275,62 @@
     },
   };
 
+  // G. 필름 카메라 — 어두운 필름 바탕 + 양옆 구멍 + 컷 번호, 사진마다 오른쪽 아래에 주황색 날짜 ('26 12 07)
+  const SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+  // 7세그먼트 숫자 (필름 카메라 날짜 각인). right·bottom 기준, h = 글자 높이, k = 캔버스 배율(빛 번짐 크기용)
+  function seg7(ctx, str, right, bottom, h, k = 1) {
+    const w = h * .52, t = h * .13, gap = h * .2;
+    const adv = (ch) => ch === " " ? w * .55 : ch === "'" ? t * 1.6 : w;
+    const width = [...str].reduce((a, ch, i) => a + adv(ch) + (i ? gap : 0), 0);
+    ctx.save();
+    ctx.translate(right - width - h * .1, bottom - h); ctx.transform(1, 0, -.12, 1, .12 * h, 0);   // 살짝 기울임
+    ctx.fillStyle = "#FF9A3C"; ctx.shadowColor = "rgba(255,110,20,.85)"; ctx.shadowBlur = h * .35 * k; ctx.globalAlpha = .92;
+    let x = 0;
+    for (const ch of str) {
+      const seg = SEG[ch];
+      if (seg) {
+        const r = { a: [t * .6, 0, w - t * 1.2, t], d: [t * .6, h - t, w - t * 1.2, t], g: [t * .6, h / 2 - t / 2, w - t * 1.2, t],
+                    f: [0, t * .6, t, h / 2 - t * .9], b: [w - t, t * .6, t, h / 2 - t * .9], e: [0, h / 2 + t * .3, t, h / 2 - t * .9], c: [w - t, h / 2 + t * .3, t, h / 2 - t * .9] };
+        for (const s of seg) { const [sx, sy, sw, sh] = r[s]; rrect(ctx, x + sx, sy, sw, sh, t * .45); ctx.fill(); }
+      } else if (ch === "'") { rrect(ctx, x, 0, t, h * .3, t * .45); ctx.fill(); }
+      x += adv(ch) + gap;
+    }
+    ctx.restore();
+  }
+  const filmDate = (G) => { const m = DT(G).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `'${m[1].slice(2)} ${m[2].padStart(2, "0")} ${m[3].padStart(2, "0")}` : DT(G); };
+  D.film = {
+    name: "필름 카메라", empty: "#3A342E",
+    fonts: ["700 10px 'Space Mono'", "400 10px 'Space Mono'", "400 13px 'Gowun Batang'"],
+    photo: (s, i, G) => inset(s, 0, 1.5 * G.u),
+    // 사진 오른쪽 아래 날짜 각인 (사진 칸 안에서만, 칸 크기에 비례)
+    over(ctx, p, pose, G) {
+      const h = Math.min(p.h * .062, p.w * .05);
+      seg7(ctx, filmDate(G), p.x + p.w - p.w * .045, p.y + p.h - p.h * .07, h, G.k || 1);
+    },
+    draw(ctx, layer, G) {
+      const M = map(G, 160), u = M.u, CREAM = "#F1EADF", ORANGE = "#F08A2C";
+      if (layer === "bg") {
+        ctx.fillStyle = "#1D1A17"; ctx.fillRect(0, 0, G.W, G.H);
+        // 양옆 필름 구멍
+        const hw = Math.min(9 * u, G.L * .42), hh = 13 * u, step = 26 * u;
+        ctx.fillStyle = "#EDE5D8";
+        for (const cx of [G.L / 2, G.R + (G.W - G.R) / 2])
+          for (let y = 10 * u; y + hh < G.H - 6 * u; y += step) { rrect(ctx, cx - hw / 2, y, hw, hh, 2 * u); ctx.fill(); }
+        return;
+      }
+      text(ctx, "HERE BY GRACE", G.W / 2, M.hy(84), { font: fitFont(ctx, "HERE BY GRACE", 26 * u, (z) => `700 ${z.toFixed(1)}px 'Space Mono', monospace`, (G.R - G.L) * .9), color: CREAM, align: "center", ls: .22 });
+      text(ctx, "GRACE 400  ▸  " + DT(G), G.W / 2, M.hy(118), { font: M.f(10, ["400", "'Space Mono', monospace"]), color: ORANGE, align: "center", ls: .16 });
+      // 컷 번호 (필름 가장자리 글씨처럼)
+      G.photos.forEach((ph, i) => {
+        const y = ph.y - 6 * u, f = M.f(8, ["700", "'Space Mono', monospace"]);
+        text(ctx, "▸ " + String(i + 1).padStart(2, "0"), ph.x, y, { font: f, color: ORANGE, ls: .1 });
+        text(ctx, String(i + 1) + "A", ph.x + ph.w, y, { font: f, color: ORANGE, align: "right", ls: .1 });
+      });
+      const v = V(G);
+      text(ctx, v.text, G.W / 2, M.fy(1142), { font: fitFont(ctx, v.text, 13 * u, (z) => `400 ${z.toFixed(1)}px 'Gowun Batang', serif`, G.R - G.L), color: CREAM, align: "center" });
+      text(ctx, v.ref, G.W / 2, M.fy(1166), { font: M.f(10, ["400", "'Space Mono', monospace"]), color: ORANGE, align: "center", ls: .16 });
+    },
+  };
+
   window.FRAME_STYLES = D;
 })();

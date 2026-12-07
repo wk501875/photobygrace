@@ -955,7 +955,7 @@
 
   // ---- 주님과 함께 ----
   const JESUS_POSES = ["예수님과 반쪽 하트", "머리 위로 하트", "예수님이 나를 가리켜요", "예수님과 어깨동무"];
-  const withJesus = () => !!(STYLES[frame] && STYLES[frame].over && jesusReady);
+  const withJesus = () => !!(STYLES[frame] && STYLES[frame].needs === "jesus" && jesusReady);
   const poseIdx = (i) => (shots[i] && shots[i].pose != null ? shots[i].pose : i);
   // 카메라 화면 왼쪽에 지금 컷의 예수님 (거울 모드여도 이미지는 그대로)
   let guidePose = 0;
