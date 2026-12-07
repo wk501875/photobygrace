@@ -33,17 +33,8 @@ window.BOOTH_CONFIG = {
   jesusFit: { scale: 1.2, drop: .15, left: .12 },
   frame: "pastel",   // 처음 선택돼 있는 디자인
 
-  // 홈 화면 배경 반복 영상 (소리 없이). 빼려면 "" → 예전 흑백 홈 화면
-  // 시작 영상 (언덕길을 걸어 올라가면 무지개, 6.5초). 처음 켤 때와 촬영이 끝나 돌아올 때마다 나와요. 빼려면 ""
-  //   끝나면 무지개가 뜬 마지막 장면에 머물며 천천히 줌인 (homeIntroHold). 화면을 누르면 바로 마지막 장면으로
-  homeIntro: "media/intro-grace.mp4",
-  homeIntroPoster: "media/intro-grace.jpg",
-  homeIntroHold: true,
-  homeIntroCaptions: [{ from: .3, to: 2.2, text: "지나온 모든 걸음마다" }],   // 걷는 동안 영상 위 자막
-  homeIntroTitleAt: 2.4,   // 무지개가 뜨기 시작할 때 제목·말씀이 나타남 (초)
-  // 서 있는 반복 영상 (homeIntroHold: false일 때만 씀)
-  homeVideo: "",
-  homePoster: "media/home-loop.jpg",
+  // 시작 화면: 영상 없이 크림색 바탕에 제목·말씀·시작 버튼만 (homePlain)
+  homePlain: true,
   homeVerse: { text: "은혜로 여기까지", ref: "여호와께서 여기까지 우리를 도우셨다 · 삼상 7:12" },   // 홈 화면 제목 아래 두 줄
 
   // 컷마다 화면에 보여 줄 포즈 안내

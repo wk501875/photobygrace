@@ -109,14 +109,11 @@ R2 → `photobygrace-photos` → **Settings** → **Object lifecycle rules** →
   - 그림은 `stickers/` 폴더의 투명 이미지(WebP/PNG)이고, 목록·이름·처음 크기와 위치는 `config.js`의 `stickers`에서 바꿔요.
   - 새 스티커를 넣으려면 투명 배경 이미지를 `stickers/`에 넣고 `stickers` 목록에 한 줄 추가하세요 (`src`로 파일 경로 지정 가능).
 
-### 홈 화면 영상
+### 시작 화면
 
-- 처음 켤 때, 그리고 한 사람 촬영이 끝나 돌아올 때마다 **시작 영상**(`media/intro-grace.mp4`, 6.5초)이 나와요: 언덕길을 걸어 올라가면 무지개가 떠요.
-- 걷는 동안 "지나온 모든 걸음마다" 자막 → 무지개가 뜰 때 "HERE BY GRACE / 은혜로 여기까지 / 여호와께서 여기까지 우리를 도우셨다 · 삼상 7:12" → "TOUCH TO START". 화면을 켜고 4초쯤이면 시작할 수 있어요.
-- 영상이 끝나면 무지개가 뜬 마지막 장면에 머물며 아주 천천히 줌인돼요. 영상 중간에 누르면 바로 마지막 장면으로 넘어가요.
-- 자막·제목이 나오는 시각은 `config.js`의 `homeIntroCaptions`, `homeIntroTitleAt`, 문구는 `homeVerse`에서 바꿔요.
-- 예전처럼 서 있는 반복 영상으로 넘어가게 하려면 `homeIntroHold: false`, `homeVideo: "media/home-loop.mp4"`.
-- 오른쪽 위 버튼으로 전체 화면을 켤 수 있어요.
+- 영상 없이 크림색 바탕에 "HERE BY GRACE / 은혜로 여기까지 / 여호와께서 여기까지 우리를 도우셨다 · 삼상 7:12"와 "TOUCH TO START"만 있어요 (`config.js`의 `homePlain`).
+- 글자가 흐릿했다가 또렷하게 차례로 나타나고, 화면 어디를 눌러도 시작돼요. 문구는 `homeVerse`에서 바꿔요.
+- 오른쪽 위 버튼으로 전체 화면, 왼쪽 위 자물쇠 버튼으로 운영 코드를 열어요.
 
 ### 여러 장 찍고 고르기
 
