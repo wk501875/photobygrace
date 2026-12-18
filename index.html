@@ -1246,12 +1246,22 @@
       if (!j.ok || !j.page) throw new Error(j.error || "응답 오류");
       showQR(j.page); $("qrSteps").hidden = false; setStatus(""); $("qrTitle").textContent = "QR을 찍어 사진을 받아 가세요";
       uploaded = true; bumpIdle();
+      if (j.id) uploadThumb(url, j.id);   // 추첨 화면 사진 벽용 작은 미리보기 (실패해도 무시)
     } catch (e) {
       console.error(e);
       $("qr").innerHTML = ""; $("qrTitle").textContent = "사진을 올리지 못했어요";
       setStatus("업로드에 실패했어요. 인터넷 연결을 확인하고 '업로드 다시 시도'를 눌러 주세요.", "err");
       $("retryBtn").hidden = false;
     }
+  }
+  async function uploadThumb(url, id) {
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = current.url; });
+      const c = document.createElement("canvas"), w = 480; c.width = w; c.height = Math.round(im.naturalHeight * w / im.naturalWidth);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .78));
+      await fetch(new URL("/api/thumb?id=" + encodeURIComponent(id), new URL(url, location.href)), { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "" } });
+    } catch (e) { console.warn("미리보기 업로드 실패", e); }
   }
   function showQR(text) {
     const qr = qrcode(0, "M"); qr.addData(text); qr.make();

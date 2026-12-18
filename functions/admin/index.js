@@ -25,6 +25,9 @@ ${FONTS}
   .row { display:flex; gap:6px; }
   .row a, .row button { flex:1; font:inherit; font-size:13px; padding:8px 6px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink); text-align:center; text-decoration:none; cursor:pointer; }
   .row button.armed { background:var(--danger); border-color:var(--danger); color:#fff; }
+  .pick { width:100%; font:inherit; font-size:13px; padding:8px 6px; border-radius:999px; border:1px dashed var(--line); background:transparent; color:var(--mute); cursor:pointer; }
+  .pick.on { border-style:solid; border-color:#B8862F; background:#F6E7C6; color:#5A3D0C; font-weight:700; }
+  .card.picked { box-shadow:0 0 0 3px #D9A441; }
   .empty { grid-column:1/-1; text-align:center; color:var(--mute); padding:60px 0; }
   a:focus-visible, button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
 </style></head><body>
@@ -40,15 +43,29 @@ ${FONTS}
   let count = 0, bytes = 0;
   const showSum = () => { sum.textContent = "사진 " + count + "장 · " + fmt(bytes) + " / 무료 10 GB"; };
   document.getElementById("refresh").onclick = load;
+  // 경품 추첨 "다음 당첨" 지정 (추첨 화면에는 표시 안 됨). 누른 순서대로 당첨
+  let rig = [];
+  const rigLabel = (id) => { const i = rig.indexOf(id); return i >= 0 ? "★ " + (i + 1) + "번째 당첨 예정 (취소)" : "☆ 다음 당첨으로"; };
+  function syncRig() {
+    document.querySelectorAll(".card[data-id]").forEach(c => {
+      const id = c.dataset.id, b = c.querySelector(".pick"), on = rig.includes(id);
+      c.classList.toggle("picked", on); b.classList.toggle("on", on); b.textContent = rigLabel(id);
+    });
+  }
+  async function toggleRig(id) {
+    const r = await fetch("/admin/rig", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rig.includes(id) ? { remove: id } : { add: id }) });
+    const j = await r.json(); if (j.ok) { rig = j.queue; syncRig(); }
+  }
   async function load() {
+    try { const rr = await fetch("/admin/rig", { cache: "no-store" }); rig = (await rr.json()).queue || []; } catch { rig = []; }
     const r = await fetch("/admin/list"); const j = await r.json();
     if (!j.ok) { sum.textContent = j.error || "목록을 불러오지 못했어요."; return; }
     count = j.count; bytes = j.bytes; showSum();
     grid.innerHTML = "";
     if (!j.items.length) { grid.innerHTML = '<p class="empty">아직 찍은 사진이 없어요. 촬영하면 여기에 최신순으로 보여요.</p>'; return; }
     for (const it of j.items) {
-      const c = document.createElement("div"); c.className = "card";
-      const img = document.createElement("img"); img.loading = "lazy"; img.src = "/img/" + it.id; img.alt = "";
+      const c = document.createElement("div"); c.className = "card"; c.dataset.id = it.id;
+      const img = document.createElement("img"); img.loading = "lazy"; img.src = "/img/" + it.id + "?t=1"; img.alt = "";
       const meta = document.createElement("div"); meta.className = "meta";
       meta.textContent = new Date(it.created).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const row = document.createElement("div"); row.className = "row";
@@ -64,8 +81,10 @@ ${FONTS}
         const d = await fetch("/admin/delete?id=" + it.id, { method: "POST" });
         if ((await d.json()).ok) { c.remove(); count--; bytes -= it.size; showSum(); } else { del.disabled = false; del.textContent = "실패"; }
       };
-      row.append(a, del); c.append(img, meta, row); grid.append(c);
+      const pk = document.createElement("button"); pk.type = "button"; pk.className = "pick"; pk.onclick = () => toggleRig(it.id);
+      row.append(a, del); c.append(img, meta, row, pk); grid.append(c);
     }
+    syncRig();
   }
   load();
 </script>
