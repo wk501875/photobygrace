@@ -91,8 +91,11 @@ export async function onRequestGet() {
   const preload = (id) => new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(im); im.src = imgUrl(id); });
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   async function draw() {
-    const p = pool(); if (busy || !p.length) return;
-    busy = true; syncCount(); $("result").classList.remove("on");
+    if (busy) return;
+    busy = true; $("go").disabled = true;
+    await refresh();   // 방금 찍은 사진까지 포함
+    const p = pool(); if (!p.length) { busy = false; syncCount(); return; }
+    $("result").classList.remove("on");
     const winner = p[rand(p.length)];
     // 돌아가는 사진: 대상 중 최대 18장 + 당첨 사진 (미리 불러 두어 끊기지 않게)
     const others = p.filter(x => x.id !== winner.id).sort(() => rand(3) - 1).slice(0, 18);
@@ -111,16 +114,22 @@ export async function onRequestGet() {
     show(winner.id, true, winners.length);
     busy = false; syncCount(); renderWinners();
   }
-  async function init() {
+  // 사진 목록: 페이지를 열 때, 추첨할 때마다, 그리고 30초마다 최신으로 (방금 찍은 사진도 추첨 대상에)
+  async function refresh() {
     try {
       const r = await fetch("/admin/list", { cache: "no-store" }); const j = await r.json();
       if (!j.ok) throw new Error(j.error || "목록을 불러오지 못했어요");
       all = j.items;
+      const sel = $("day"), cur = sel.value;
       const days = [...new Set(all.map(p => dayOf(p.created)).filter(Boolean))].sort().reverse();
-      for (const d of days) { const o = document.createElement("option"); o.value = d; o.textContent = d.replace(/-/g, ". ") + " (" + all.filter(p => dayOf(p.created) === d).length + "장)"; $("day").appendChild(o); }
-    } catch (e) { $("count").textContent = "불러오지 못했어요: " + e.message; return; }
-    syncCount(); renderWinners();
+      sel.innerHTML = '<option value="">모든 날짜</option>';
+      for (const d of days) { const o = document.createElement("option"); o.value = d; o.textContent = d.replace(/-/g, ". ") + " (" + all.filter(p => dayOf(p.created) === d).length + "장)"; sel.appendChild(o); }
+      sel.value = days.includes(cur) ? cur : "";
+      return true;
+    } catch (e) { $("count").textContent = "불러오지 못했어요: " + e.message; return false; }
+    finally { syncCount(); }
   }
+  async function init() { await refresh(); renderWinners(); setInterval(() => { if (!busy) refresh(); }, 30000); }
   $("go").onclick = draw;
   $("day").onchange = syncCount;
   $("reset").onclick = () => { if (busy) return; if (!confirm("당첨 기록을 모두 지울까요? 지우면 이미 당첨된 사진도 다시 뽑힐 수 있어요.")) return; winners = []; save(winners); renderWinners(); syncCount(); };
