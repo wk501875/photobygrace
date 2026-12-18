@@ -8,57 +8,83 @@ export async function onRequestGet() {
   return html(`<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${TITLE} 경품 추첨</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-  :root { color-scheme: dark; --bg:#1E1915; --ink:#F6EEDF; --mute:#B9AC99; --gold:#E9C98B; --line:rgba(246,238,223,.14); }
+  /* 2026 성도교제의 밤 현수막 톤: 별이 빛나는 남색 밤하늘 + 눈 + 빨강·흰 둥근 글씨 + 금색 별 */
+  :root { color-scheme: dark; --navy:#061A5E; --navy2:#0E3486; --sky:#1B4FA0; --red:#E8261F; --snow:#F4F8FF; --gold:#FFD24A; --cream:#FFF4EE; --line:rgba(255,255,255,.22); }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; }
-  body { background: radial-gradient(ellipse 90% 80% at 50% 45%, #2E2620 0%, var(--bg) 75%); color:var(--ink); overflow:hidden;
-         font-family:"Noto Sans KR",system-ui,sans-serif; display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
-  header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 24px 6px; }
-  .eyebrow { font-family:"Italiana",serif; letter-spacing:.25em; font-size:13px; color:var(--mute); }
-  h1 { margin:2px 0 0; font-family:"Gowun Batang",serif; font-weight:700; font-size:26px; }
-  .grow { flex:1; }
-  .total { font-family:"Gowun Batang",serif; font-size:17px; color:var(--ink); }
-  .total b { color:var(--gold); font-size:22px; }
-  select, .ghost { font:inherit; font-size:13px; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:8px 14px; cursor:pointer; }
-  select option { color:#222; }
-  .count { color:var(--mute); font-size:13px; font-variant-numeric:tabular-nums; }
+  body { color:var(--snow); overflow:hidden; font-family:"Noto Sans KR",system-ui,sans-serif; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto;
+         background: radial-gradient(ellipse 70% 55% at 50% 38%, #1F56A8 0%, var(--navy2) 45%, var(--navy) 80%, #030E3C 100%); }
+  /* 별 반짝임 + 내리는 눈 */
+  .stars, #snow { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .stars { background-image:
+      radial-gradient(1.6px 1.6px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 28% 64%, #fff 50%, transparent 51%),
+      radial-gradient(1.8px 1.8px at 47% 30%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 63% 72%, #fff 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 78% 18%, #fff 50%, transparent 51%), radial-gradient(1.3px 1.3px at 90% 55%, #fff 50%, transparent 51%),
+      radial-gradient(1.1px 1.1px at 6% 80%, #fff 50%, transparent 51%), radial-gradient(1.4px 1.4px at 55% 88%, #fff 50%, transparent 51%);
+      animation: twinkle 4s ease-in-out infinite alternate; opacity:.8; }
+  @keyframes twinkle { to { opacity:.35; } }
+  body > *:not(.stars):not(#snow):not(.hills):not(.reveal) { position:relative; z-index:1; }
+  /* 아래 눈 언덕 */
+  .hills { position:fixed; left:0; right:0; bottom:0; height:120px; z-index:0; pointer-events:none;
+           background: radial-gradient(60% 120% at 15% 100%, #EAF2FF 60%, transparent 61%), radial-gradient(55% 110% at 85% 100%, #F4F8FF 60%, transparent 61%),
+                       radial-gradient(70% 90% at 50% 115%, #DDE9FB 62%, transparent 63%); }
 
-  /* 사진 벽 */
+  .banner { display:block; width:100%; height:auto; max-height:21vh; object-fit:cover; object-position:50% 50%; box-shadow:0 10px 30px -10px rgba(0,0,0,.6); }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 24px 4px; }
+  .grow { flex:1; }
+  .total { font-family:"Jua",sans-serif; font-size:24px; color:var(--snow); text-shadow:0 2px 8px rgba(0,0,0,.4); }
+  .total b { color:var(--red); font-size:32px; -webkit-text-stroke:1.5px #fff; paint-order:stroke fill; margin:0 2px; }
+  select, .ghost { font:inherit; font-size:13px; color:var(--snow); background:rgba(255,255,255,.08); border:1px solid var(--line); border-radius:999px; padding:8px 14px; cursor:pointer; }
+  select option { color:#222; }
+  .count { color:rgba(244,248,255,.75); font-size:13px; font-variant-numeric:tabular-nums; }
+
+  /* 사진 벽: 눈처럼 흰 테두리 */
   .wall { position:relative; min-height:0; }
-  .tile { position:absolute; border-radius:6px; overflow:hidden; background:#2A231E; box-shadow:0 10px 24px -14px rgba(0,0,0,.8);
-          transition:opacity .35s ease, filter .2s ease, box-shadow .12s ease, transform .12s ease; }
-  .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; opacity:0; transition:opacity .6s ease; }
+  .tile { position:absolute; border-radius:8px; overflow:hidden; background:#fff; border:4px solid #fff; box-shadow:0 12px 26px -12px rgba(0,0,0,.7);
+          transition:opacity .35s ease, box-shadow .12s ease, transform .12s ease; }
+  .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; opacity:0; transition:opacity .6s ease; border-radius:4px; }
   .tile img.ok { opacity:1; }
-  .tile .badge { position:absolute; left:6px; top:6px; font-size:12px; font-weight:700; background:var(--gold); color:#2A231E; border-radius:999px; padding:2px 8px; }
+  .tile .badge { position:absolute; left:6px; top:6px; font-family:"Jua",sans-serif; font-size:13px; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; box-shadow:0 0 0 2px #fff; }
   .tile.won img { filter:grayscale(.6) brightness(.55); }
-  .wall.spin .tile { filter:brightness(.45) saturate(.7); }
-  .wall.spin .tile.hot { filter:none; transform:scale(1.06); z-index:2; box-shadow:0 0 0 4px var(--gold), 0 0 40px 6px rgba(233,201,139,.55); }
-  .empty { position:absolute; inset:0; display:grid; place-items:center; font-family:"Gowun Batang",serif; font-size:24px; color:var(--mute); }
+  /* 추첨 중: 사진마다 필터를 거는 대신 반투명 막을 덮어 어둡게 (화면이 커도 가볍게) */
+  .tile::after { content:""; position:absolute; inset:0; background:rgba(3,14,60,.62); opacity:0; transition:opacity .15s ease; pointer-events:none; }
+  .tile .badge { z-index:1; }
+  .wall.spin .tile::after { opacity:1; }
+  .wall.spin .tile.hot::after { opacity:0; }
+  .wall.spin .tile.hot { transform:scale(1.07); z-index:2; border-color:var(--gold); box-shadow:0 0 0 3px #fff, 0 0 46px 10px rgba(255,210,74,.75); }
+  .empty { position:absolute; inset:0; display:grid; place-items:center; font-family:"Jua",sans-serif; font-size:28px; color:rgba(244,248,255,.8); }
 
   /* 당첨 공개 */
-  .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(16,12,9,0); transition:background .6s ease; cursor:pointer; }
+  .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(3,14,60,0); transition:background .6s ease; cursor:pointer; }
   .reveal.on { display:block; }
-  .reveal.show { background:rgba(16,12,9,.88); }
-  .reveal img { position:fixed; border-radius:8px; transition:all .9s cubic-bezier(.2,.8,.2,1);
-                box-shadow:0 0 0 4px var(--gold), 0 0 140px -10px rgba(233,201,139,.6), 0 40px 90px -30px #000; }
-  .reveal .msg { position:fixed; left:0; right:0; bottom:3.5vh; text-align:center; opacity:0; transform:translateY(10px); transition:all .7s ease .5s; }
+  .reveal.show { background:rgba(3,14,60,.9); }
+  .reveal img { position:fixed; border-radius:10px; border:6px solid #fff; transition:all .9s cubic-bezier(.2,.8,.2,1);
+                box-shadow:0 0 0 4px var(--gold), 0 0 160px -10px rgba(255,210,74,.65), 0 40px 90px -30px #000; }
+  .reveal .msg { position:fixed; left:0; right:0; bottom:2.5vh; text-align:center; opacity:0; transform:translateY(10px) scale(.96); transition:all .7s cubic-bezier(.2,.8,.2,1) .5s; }
   .reveal.show .msg { opacity:1; transform:none; }
-  .reveal .msg b { display:block; font-family:"Gowun Batang",serif; font-size:clamp(30px,4vw,56px); color:var(--gold); }
-  .reveal .msg span { display:block; color:var(--ink); opacity:.8; font-size:17px; margin-top:6px; }
+  .reveal .msg b { display:inline-block; font-family:"Jua",sans-serif; font-weight:400; font-size:clamp(40px,5.4vw,78px); line-height:1; color:var(--red);
+                   -webkit-text-stroke:6px #fff; paint-order:stroke fill; text-shadow:0 6px 0 rgba(0,0,0,.18), 0 10px 30px rgba(0,0,0,.45); }
+  .reveal .msg b::before, .reveal .msg b::after { content:"★"; color:var(--gold); -webkit-text-stroke:0; font-size:.55em; vertical-align:middle; margin:0 .35em; text-shadow:0 0 18px rgba(255,210,74,.8); }
+  .reveal .msg span { display:inline-block; margin-top:12px; background:var(--cream); color:#2B2B3A; font-weight:700; font-size:clamp(16px,1.6vw,22px);
+                      padding:10px 28px; border-radius:999px; border:2px dashed #E9A8A0; box-shadow:0 8px 24px -10px rgba(0,0,0,.6); }
+  .reveal .msg span em { font-style:normal; color:var(--red); }
 
   .bar { display:flex; align-items:center; gap:16px; padding:8px 24px 16px; }
-  .go { font:inherit; font-size:22px; font-weight:700; padding:16px 54px; border-radius:999px; border:0; cursor:pointer; background:var(--ink); color:#2A231E; box-shadow:0 14px 34px -16px rgba(0,0,0,.7); }
-  .go:disabled { opacity:.4; cursor:default; }
+  .go { font-family:"Jua",sans-serif; font-size:28px; padding:14px 56px; border-radius:999px; border:4px solid #fff; cursor:pointer; color:#fff;
+        background:linear-gradient(180deg, #FF4A3D, #D21A15); box-shadow:0 10px 0 -2px #9E0F0B, 0 18px 34px -12px rgba(0,0,0,.7); }
+  .go:active { transform:translateY(3px); box-shadow:0 6px 0 -2px #9E0F0B, 0 12px 24px -12px rgba(0,0,0,.7); }
+  .go:disabled { opacity:.5; cursor:default; }
   .winners { flex:1; display:flex; gap:8px; overflow-x:auto; min-height:60px; align-items:center; }
-  .winners .w { position:relative; flex:none; height:56px; aspect-ratio:2/3; border-radius:5px; overflow:hidden; box-shadow:0 0 0 1px var(--line); cursor:pointer; }
+  .winners .w { position:relative; flex:none; height:56px; aspect-ratio:2/3; border-radius:5px; overflow:hidden; border:2px solid #fff; cursor:pointer; }
   .winners .w img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; }
-  .winners .w i { position:absolute; left:3px; top:3px; font-style:normal; font-size:10px; font-weight:700; background:var(--gold); color:#2A231E; border-radius:999px; padding:0 6px; }
-  .hint { color:var(--mute); font-size:12px; }
+  .winners .w i { position:absolute; left:2px; top:2px; font-style:normal; font-family:"Jua",sans-serif; font-size:11px; background:var(--red); color:#fff; border-radius:999px; padding:0 6px; }
+  .hint { color:#33456F; font-size:12px; font-weight:700; }
 </style></head><body>
+<div class="stars" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas><div class="hills" aria-hidden="true"></div>
+<img class="banner" src="/assets/banner.webp" alt="2026 성도교제의 밤 · 나의 나 된 것은 하나님의 은혜로 된 것이니 (고린도전서 15:10)">
 <header>
-  <div><div class="eyebrow">HERE BY GRACE · PHOTO BOOTH</div><h1>은혜의 선물 추첨</h1></div>
   <div class="grow total" id="total"></div>
   <select id="day" aria-label="날짜"><option value="">모든 날짜</option></select>
   <span class="count" id="count">불러오는 중…</span>
@@ -71,7 +97,7 @@ export async function onRequestGet() {
   <div class="winners" id="winners" aria-label="당첨 기록"></div>
   <span class="hint">스페이스바: 추첨 · 당첨 화면은 눌러서 닫기</span>
 </div>
-<div class="reveal" id="reveal" aria-live="polite"><img id="big" alt="당첨 사진"><div class="msg"><b>축하합니다!</b><span id="msgSub"></span></div></div>
+<div class="reveal" id="reveal" aria-live="polite"><img id="big" alt="당첨 사진"><div class="msg"><b>축하합니다!</b><br><span id="msgSub"></span></div></div>
 <script>
   const $ = (id) => document.getElementById(id);
   const KEY = "pbg-draw-winners";
@@ -161,16 +187,16 @@ export async function onRequestGet() {
   // ---- 당첨 사진 크게: 벽의 그 자리에서 가운데로 커짐 ----
   function reveal(id, no, fromEl) {
     const rv = $("reveal"), big = $("big");
-    $("msgSub").textContent = no + "번째 당첨 · 이 사진 속 주인공은 앞으로 나와 주세요";
+    $("msgSub").innerHTML = "<em>" + no + "번째 당첨</em> · 이 사진 속 주인공은 앞으로 나와 주세요";
     const r = fromEl ? fromEl.getBoundingClientRect() : { left: innerWidth / 2 - 60, top: innerHeight / 2 - 90, width: 120, height: 180 };
     big.style.transition = "none"; Object.assign(big.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", objectFit: "cover" });
     big.onload = null; big.src = full(id);
     rv.classList.add("on"); void big.offsetWidth;
     const go = () => {
-      const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = innerHeight * .8, maxW = innerWidth * .86;
+      const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = innerHeight * .74, maxW = innerWidth * .86;
       let h = maxH, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
       big.style.transition = ""; rv.classList.add("show");
-      Object.assign(big.style, { left: (innerWidth - w) / 2 + "px", top: Math.max(16, (innerHeight * .9 - h) / 2) + "px", width: w + "px", height: h + "px", objectFit: "contain" });
+      Object.assign(big.style, { left: (innerWidth - w) / 2 + "px", top: Math.max(14, (innerHeight * .8 - h) / 2) + "px", width: w + "px", height: h + "px", objectFit: "contain" });
     };
     if (big.complete && big.naturalWidth) requestAnimationFrame(go); else big.onload = () => requestAnimationFrame(go);
   }
@@ -250,6 +276,17 @@ export async function onRequestGet() {
     if (e.key === "Escape") { closeReveal(); return; }
     if ((e.code === "Space" || e.key === "Enter") && e.target.tagName !== "SELECT") { e.preventDefault(); draw(); }
   });
+  // 내리는 눈 (가볍게: 작은 점 90개)
+  (() => {
+    const c = $("snow"), x = c.getContext("2d"); let flakes = [];
+    const size = () => { c.width = innerWidth; c.height = innerHeight; flakes = Array.from({ length: 90 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: .8 + Math.random() * 2.4, v: .3 + Math.random() * .9, d: Math.random() * 6.28 })); };
+    size(); addEventListener("resize", size);
+    (function tick() {
+      x.clearRect(0, 0, c.width, c.height); x.fillStyle = "rgba(255,255,255,.85)";
+      for (const f of flakes) { f.y += f.v; f.d += .01; f.x += Math.sin(f.d) * .35; if (f.y > c.height) { f.y = -4; f.x = Math.random() * c.width; } x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.28); x.fill(); }
+      requestAnimationFrame(tick);
+    })();
+  })();
   init();
 </script>
 </body></html>`);
