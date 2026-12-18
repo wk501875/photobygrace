@@ -7,13 +7,16 @@ import { html, TITLE } from "../_lib.js";
 export async function onRequestGet() {
   return html(`<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061A5E">
 <title>${TITLE} 경품 추첨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
   /* 2026 성도교제의 밤 현수막의 요소를 떼어 다시 배치: 남색 밤하늘·별·눈 / 눈 덮인 빨간 제목 / 금색 별 구분선 / 말씀 띠 / 눈 언덕 위 십자가·눈사람·선물·트리 */
-  :root { color-scheme: dark; --navy:#061A5E; --navy2:#0E3486; --red:#E8261F; --snow:#F4F8FF; --gold:#FFC928; --cream:#FFF4EE; --line:rgba(255,255,255,.22); --band:clamp(150px, 21vh, 240px); }
+  :root { color-scheme: dark; --navy:#061A5E; --navy2:#0E3486; --red:#E8261F; --snow:#F4F8FF; --gold:#FFC928; --cream:#FFF4EE; --line:rgba(255,255,255,.22); --band:clamp(150px, 21vh, 240px);
+          --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1); }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; }
+  html, body { margin:0; height:100%; -webkit-font-smoothing:antialiased; }
   body { color:var(--snow); overflow:hidden; font-family:"Noto Sans KR",system-ui,sans-serif; display:grid; grid-template-rows:auto minmax(0,1fr) var(--band);
          background: radial-gradient(ellipse 75% 60% at 50% 30%, #2160B4 0%, var(--navy2) 42%, var(--navy) 78%, #030E3C 100%); }
   .stars, #snow { position:fixed; inset:0; pointer-events:none; z-index:0; }
@@ -56,11 +59,14 @@ export async function onRequestGet() {
   .verse .pill em { font-style:normal; color:var(--red); }
   .verse .pill small { font-size:.72em; font-weight:700; color:#33456F; }
   .holly { width:clamp(34px,5vh,58px); height:auto; }
-  .ctrl { position:fixed; z-index:5; top:10px; right:14px; display:flex; gap:8px; align-items:center; opacity:.55; transition:opacity .2s; }
-  .ctrl:hover { opacity:1; }
-  select, .ghost { font:inherit; font-size:12px; color:var(--snow); background:rgba(3,14,60,.5); border:1px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .ctrl { position:fixed; z-index:5; top:10px; right:14px; display:flex; gap:8px; align-items:center; opacity:.8; transition:opacity .2s ease; }
+  .ctrl:hover, .ctrl:focus-within { opacity:1; }
+  select, .ghost { font:inherit; font-size:13px; min-height:40px; color:var(--snow); background:rgba(3,14,60,.7); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:8px 14px; cursor:pointer; transition:background-color .15s ease, transform .12s var(--ease-out); }
+  .ghost:active { transform:scale(.96); }
+  @media (hover:hover) and (pointer:fine) { select:hover, .ghost:hover { background:rgba(14,52,134,.9); } }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
   select option { color:#222; }
-  .count { color:rgba(244,248,255,.8); font-size:12px; font-variant-numeric:tabular-nums; }
+  .count { color:var(--snow); font-size:13px; font-variant-numeric:tabular-nums; }
 
   /* ---- 가운데: 사진 벽 (눈처럼 흰 테두리) ---- */
   .wall { position:relative; z-index:2; min-height:0; }
@@ -74,43 +80,60 @@ export async function onRequestGet() {
   .wall.spin .tile::after { opacity:1; }
   .wall.spin .tile.hot::after { opacity:0; }
   .wall.spin .tile.hot { transform:scale(1.07); z-index:2; border-color:var(--gold); box-shadow:0 0 0 3px #fff, 0 0 46px 10px rgba(255,210,74,.8); }
-  .empty { position:absolute; inset:0; display:grid; place-items:center; font-family:"Jua",sans-serif; font-size:30px; color:rgba(244,248,255,.85); }
+  .empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:8px; font-family:"Jua",sans-serif; font-size:30px; color:var(--snow); }
+  .empty small { font-family:"Noto Sans KR",sans-serif; font-size:17px; color:rgba(244,248,255,.85); }
 
   /* ---- 아래: 눈 언덕 위 장식 + 추첨 버튼 ---- */
   .ground { position:relative; z-index:3; }
   .hills { position:absolute; left:0; right:0; bottom:0; height:62%;
            background: radial-gradient(55% 100% at 18% 100%, #F4F8FF 62%, transparent 63%), radial-gradient(50% 95% at 82% 100%, #F7FAFF 62%, transparent 63%),
                        radial-gradient(70% 80% at 50% 118%, #E4EEFC 62%, transparent 63%); filter:drop-shadow(0 -6px 10px rgba(160,190,240,.35)); }
-  .deco { position:absolute; bottom:0; height:auto; pointer-events:none; filter:drop-shadow(0 8px 10px rgba(0,30,90,.25)); }
+  .deco { position:absolute; bottom:0; width:auto; pointer-events:none; filter:drop-shadow(0 8px 10px rgba(0,30,90,.25)); }
   .deco.cross { left:0; height:100%; } .deco.snowman { left:clamp(200px, 19vw, 400px); height:82%; }
   .deco.gifts { right:clamp(180px, 16vw, 340px); height:62%; } .deco.tree { right:0; height:108%; }
   .center { position:absolute; left:50%; bottom:12%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px; }
-  .total { font-family:"Jua",sans-serif; font-size:clamp(18px,2.6vh,30px); color:#fff; white-space:nowrap; -webkit-text-stroke:4px #1D3E92; paint-order:stroke fill; text-shadow:0 3px 0 #0B2470; }
+  .total { font-variant-numeric:tabular-nums; font-family:"Jua",sans-serif; font-size:clamp(18px,2.6vh,30px); color:#fff; white-space:nowrap; -webkit-text-stroke:4px #1D3E92; paint-order:stroke fill; text-shadow:0 3px 0 #0B2470; }
   .total b { color:var(--red); font-size:1.35em; -webkit-text-stroke:4px #fff; margin:0 3px; }
   .go { font-family:"Jua",sans-serif; font-size:clamp(24px,3.4vh,36px); padding:.4em 1.8em; border-radius:999px; border:5px solid #fff; cursor:pointer; color:#fff;
-        background:linear-gradient(180deg, #FF5446, #D21A15); box-shadow:0 9px 0 -1px #9E0F0B, 0 18px 30px -12px rgba(0,30,90,.6); }
-  .go:active { transform:translateY(3px); box-shadow:0 5px 0 -1px #9E0F0B, 0 12px 24px -12px rgba(0,30,90,.6); }
-  .go:disabled { opacity:.55; cursor:default; }
+        background:linear-gradient(180deg, #FF5446, #D21A15); box-shadow:0 9px 0 -1px #9E0F0B, 0 18px 30px -12px rgba(0,30,90,.6);
+        transition:transform .14s var(--ease-out), box-shadow .14s var(--ease-out), filter .15s ease; }
+  @media (hover:hover) and (pointer:fine) { .go:not(:disabled):hover { filter:brightness(1.08); } }
+  .go:not(:disabled):active { transform:translateY(3px) scale(.96); box-shadow:0 5px 0 -1px #9E0F0B, 0 12px 24px -12px rgba(0,30,90,.6); }
+  .go:focus-visible { outline:4px solid var(--gold); outline-offset:4px; }
+  .go:disabled { opacity:.6; cursor:default; }
   .winners { position:fixed; z-index:5; top:44px; right:14px; display:flex; gap:6px; max-width:40vw; overflow-x:auto; }
-  .winners .w { position:relative; flex:none; height:52px; aspect-ratio:2/3; border-radius:5px; overflow:hidden; border:2px solid #fff; cursor:pointer; }
+  .winners .w { position:relative; flex:none; height:56px; aspect-ratio:2/3; padding:0; border-radius:5px; overflow:hidden; border:2px solid #fff; cursor:pointer; background:#fff; transition:transform .12s var(--ease-out); }
+  .winners .w:active { transform:scale(.96); }
   .winners .w img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; }
   .winners .w i { position:absolute; left:2px; top:2px; font-style:normal; font-family:"Jua",sans-serif; font-size:11px; background:var(--red); color:#fff; border-radius:999px; padding:0 6px; }
 
   /* ---- 당첨 공개 ---- */
-  .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(3,14,60,0); transition:background .6s ease; cursor:pointer; }
+  /* 사진은 처음부터 최종 크기로 놓고 transform으로만 움직임 (벽의 그 자리 → 가운데). 닫을 때는 짧게 사라짐 */
+  .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(3,14,60,0); transition:background-color .5s ease; cursor:pointer; outline:none; }
   .reveal.on { display:block; }
   .reveal.show { background:rgba(3,14,60,.9); }
-  .reveal img { position:fixed; border-radius:10px; border:6px solid #fff; transition:all .9s cubic-bezier(.2,.8,.2,1);
+  .reveal img { position:fixed; border-radius:10px; border:6px solid #fff; object-fit:contain; background:#fff; transform-origin:0 0; will-change:transform;
+                transition:transform .8s var(--ease-out), opacity .3s ease;
                 box-shadow:0 0 0 4px var(--gold), 0 0 160px -10px rgba(255,210,74,.65), 0 40px 90px -30px #000; }
-  .reveal .msg { position:fixed; left:0; right:0; bottom:2.5vh; text-align:center; opacity:0; transform:translateY(10px) scale(.96); transition:all .7s cubic-bezier(.2,.8,.2,1) .5s; }
+  .reveal .msg { position:fixed; left:0; right:0; bottom:2.5vh; text-align:center; opacity:0; transform:translateY(12px); transition:opacity .5s var(--ease-out) .45s, transform .5s var(--ease-out) .45s; }
   .reveal.show .msg { opacity:1; transform:none; }
+  .reveal.out { background:rgba(3,14,60,0); transition-duration:.22s; }
+  .reveal.out img, .reveal.out .msg { opacity:0; transition:opacity .2s ease; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    .stars, .sparkle { animation:none; }
+    #snow { display:none; }
+    .reveal img { transition:opacity .3s ease; }
+    .reveal .msg { transform:none; transition:opacity .3s ease; }
+    .wall.spin .tile.hot { transform:none; }
+  }
   .reveal .msg .title { font-size:clamp(42px,6vw,84px); }
   .reveal .msg #msgSub { display:inline-block; margin-top:14px; background:var(--cream); color:#1E2A4A; font-weight:900; font-size:clamp(16px,1.7vw,24px);
                       padding:.45em 1.4em; border-radius:999px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #F2B3AA, 0 8px 24px -10px rgba(0,0,0,.6); }
   .reveal .msg #msgSub em { font-style:normal; color:var(--red); }
 </style></head><body>
 <div class="stars" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
-<i class="sparkle" style="left:6%;top:6%"></i><i class="sparkle" style="left:20%;top:3%;transform:scale(.7)"></i><i class="sparkle" style="right:22%;top:5%;transform:scale(.8)"></i><i class="sparkle" style="right:7%;top:10%"></i>
+<i class="sparkle" aria-hidden="true" style="left:6%;top:6%"></i><i class="sparkle" aria-hidden="true" style="left:20%;top:3%;transform:scale(.7)"></i><i class="sparkle" aria-hidden="true" style="right:22%;top:5%;transform:scale(.8)"></i><i class="sparkle" aria-hidden="true" style="right:7%;top:10%"></i>
 <div class="top">
   <h1 class="title" aria-label="2026 성도 교제의 밤"><span class="burst l"><i></i><i></i><i></i></span><span class="w"><span class="ch red" data-t="2">2</span><span class="ch red" data-t="0">0</span><span class="ch red" data-t="2">2</span><span class="ch red" data-t="6">6</span></span><span class="w"><span class="ch white" data-t="성">성</span><span class="ch white" data-t="도">도</span></span><span class="w"><span class="ch white" data-t="교">교</span><span class="ch white" data-t="제">제</span><span class="ch white" data-t="의">의</span></span><span class="w"><span class="ch red" data-t="밤">밤</span></span><span class="burst r"><i></i><i></i><i></i></span></h1>
   <div class="divider" aria-hidden="true"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFD24A"/></svg><span></span></div>
@@ -118,7 +141,7 @@ export async function onRequestGet() {
 </div>
 <div class="ctrl">
   <select id="day" aria-label="날짜"><option value="">모든 날짜</option></select>
-  <span class="count" id="count">불러오는 중…</span>
+  <span class="count" id="count" aria-live="polite">불러오는 중…</span>
   <button class="ghost" id="reset" type="button">당첨 기록 지우기</button>
   <button class="ghost" id="fs" type="button">전체 화면</button>
 </div>
@@ -126,11 +149,11 @@ export async function onRequestGet() {
 <div class="wall" id="wall"></div>
 <div class="ground">
   <div class="hills" aria-hidden="true"></div>
-  <img class="deco cross" src="/assets/draw/cross.webp" alt=""><img class="deco snowman" src="/assets/draw/snowman.webp" alt="">
-  <img class="deco gifts" src="/assets/draw/gifts.webp" alt=""><img class="deco tree" src="/assets/draw/tree.webp" alt="">
+  <img class="deco cross" src="/assets/draw/cross.webp" width="480" height="344" alt=""><img class="deco snowman" src="/assets/draw/snowman.webp" width="420" height="264" alt="">
+  <img class="deco gifts" src="/assets/draw/gifts.webp" width="800" height="230" alt=""><img class="deco tree" src="/assets/draw/tree.webp" width="580" height="424" alt="">
   <div class="center"><div class="total" id="total"></div><button class="go" id="go" type="button" disabled>추첨하기</button></div>
 </div>
-<div class="reveal" id="reveal" aria-live="polite"><img id="big" alt="당첨 사진"><div class="msg"><div class="title"><span class="w"><span class="ch red" data-t="축">축</span><span class="ch red" data-t="하">하</span><span class="ch red" data-t="합">합</span><span class="ch red" data-t="니">니</span><span class="ch red" data-t="다">다</span><span class="ch red" data-t="!">!</span></span></div><br><span id="msgSub"></span></div></div>
+<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="msgTitle" aria-describedby="msgSub" tabindex="-1"><img id="big" alt="당첨 사진"><div class="msg"><div class="title" id="msgTitle" role="heading" aria-level="2" aria-label="축하합니다!"><span class="w"><span class="ch red" data-t="축">축</span><span class="ch red" data-t="하">하</span><span class="ch red" data-t="합">합</span><span class="ch red" data-t="니">니</span><span class="ch red" data-t="다">다</span><span class="ch red" data-t="!">!</span></span></div><br><span id="msgSub"></span><span class="sr">화면을 누르거나 Esc를 누르면 닫혀요</span></div></div>
 <script>
   const $ = (id) => document.getElementById(id);
   const KEY = "pbg-draw-winners";
@@ -178,7 +201,7 @@ export async function onRequestGet() {
   function buildWall() {
     const list = inDay(), wall = $("wall");
     wall.innerHTML = ""; tiles = []; shown = [];
-    if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요</div>'; return; }
+    if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
     computeLayout(list.length);
     const w = wonSet(), order = [...shuffle(list.filter(p => !w.has(p.id))), ...list.filter(p => w.has(p.id))];   // 아직 당첨 안 된 사진 먼저
     shown = order.slice(0, layout.cap);
@@ -205,12 +228,14 @@ export async function onRequestGet() {
     $("total").innerHTML = "지금까지 <b>" + all.length + "</b>장의 은혜가 담겼어요";
     $("count").textContent = "추첨 대상 " + n + "장 · 당첨 " + winners.length + "명";
     $("go").disabled = busy || n === 0;
+    $("go").textContent = busy ? "추첨 중…" : n === 0 && all.length ? "모두 당첨됐어요" : "추첨하기";
   }
   function renderWinners() {
     const box = $("winners"); box.innerHTML = "";
     winners.forEach((w, i) => {
-      const d = document.createElement("div"); d.className = "w"; d.title = (i + 1) + "번째 당첨";
-      d.innerHTML = '<img alt="" src="' + thumb(w.id) + '"><i>' + (i + 1) + '</i>';
+      const d = document.createElement("button"); d.type = "button"; d.className = "w"; d.title = (i + 1) + "번째 당첨 사진 다시 보기";
+      d.setAttribute("aria-label", d.title);
+      d.innerHTML = '<img alt="" src="' + thumb(w.id) + '"><i aria-hidden="true">' + (i + 1) + '</i>';
       d.onclick = () => { if (!busy) reveal(w.id, i + 1, null); };
       box.appendChild(d);
     });
@@ -218,22 +243,44 @@ export async function onRequestGet() {
   }
 
   // ---- 당첨 사진 크게: 벽의 그 자리에서 가운데로 커짐 ----
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let closeT = 0, lastFocus = null;
   function reveal(id, no, fromEl) {
     const rv = $("reveal"), big = $("big");
-    $("msgSub").innerHTML = "<em>" + no + "번째 당첨</em> · 이 사진 속 주인공은 앞으로 나와 주세요";
-    const r = fromEl ? fromEl.getBoundingClientRect() : { left: innerWidth / 2 - 60, top: innerHeight / 2 - 90, width: 120, height: 180 };
-    big.style.transition = "none"; Object.assign(big.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", objectFit: "cover" });
-    big.onload = null; big.src = full(id);
-    rv.classList.add("on"); void big.offsetWidth;
+    clearTimeout(closeT); rv.classList.remove("out", "show");
+    $("msgSub").innerHTML = "<em>" + no + "번째 당첨</em> · 사진 속 주인공은 앞으로 나와 주세요";
+    big.alt = no + "번째 당첨 사진";
+    const from = fromEl ? fromEl.getBoundingClientRect() : null;
+    big.onload = null; big.style.opacity = 0; big.src = full(id);
+    lastFocus = document.activeElement;
+    rv.classList.add("on"); rv.focus({ preventScroll: true });
     const go = () => {
+      // 최종 자리(가운데)에 먼저 놓고, 벽의 타일 자리에서 시작하도록 transform을 거꾸로 걸었다가 풀어 줌 (FLIP)
       const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = innerHeight * .7, maxW = innerWidth * .86;
       let h = maxH, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
-      big.style.transition = ""; rv.classList.add("show");
-      Object.assign(big.style, { left: (innerWidth - w) / 2 + "px", top: Math.max(14, (innerHeight * .76 - h) / 2) + "px", width: w + "px", height: h + "px", objectFit: "contain" });
+      const L = (innerWidth - w) / 2, T = Math.max(14, (innerHeight * .76 - h) / 2);
+      big.style.transition = "none";
+      Object.assign(big.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
+      if (from && !reduced.matches) {
+        const k = Math.min(from.width / w, from.height / h);
+        const dx = from.left + (from.width - w * k) / 2 - L, dy = from.top + (from.height - h * k) / 2 - T;
+        big.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + k + ")";
+      } else big.style.transform = "scale(.96)";
+      big.style.opacity = from ? 1 : 0;
+      void big.offsetWidth;
+      big.style.transition = ""; big.style.transform = "none"; big.style.opacity = 1;
+      rv.classList.add("show");
     };
     if (big.complete && big.naturalWidth) requestAnimationFrame(go); else big.onload = () => requestAnimationFrame(go);
   }
-  function closeReveal() { const rv = $("reveal"); if (!rv.classList.contains("on")) return false; rv.classList.remove("show", "on"); return true; }
+  function closeReveal() {
+    const rv = $("reveal"); if (!rv.classList.contains("on") || rv.classList.contains("out")) return false;
+    rv.classList.add("out");
+    closeT = setTimeout(() => { rv.classList.remove("on", "show", "out"); }, 230);
+    const back = lastFocus && lastFocus !== document.body && lastFocus.isConnected && !lastFocus.disabled ? lastFocus : $("go");
+    back.focus({ preventScroll: true });
+    return true;
+  }
   $("reveal").onclick = closeReveal;
 
   // 관리자 페이지에서 지정해 둔 "다음 당첨" (없으면 무작위)
@@ -251,7 +298,7 @@ export async function onRequestGet() {
   async function draw() {
     if (busy) return;
     if (closeReveal()) return;
-    busy = true; $("go").disabled = true;
+    busy = true; syncCount();
     await refresh(true);
     const p = pool(); if (!p.length) { busy = false; syncCount(); return; }
     const picked = await nextPicked(p);
@@ -267,7 +314,7 @@ export async function onRequestGet() {
     const pre = new Image(); pre.src = full(winner.id);   // 크게 보여 줄 원본을 미리 불러 둠
     const won = wonSet(), cand = tiles.map((el, i) => i).filter(i => !won.has(shown[i].id));
     const wall = $("wall"); wall.classList.add("spin");
-    let delay = 45, last = -1; const t0 = performance.now();
+    let delay = reduced.matches ? 220 : 45, last = -1; const t0 = performance.now();
     while (performance.now() - t0 < 4800 || delay < 360) {
       let i; do { i = cand[rand(cand.length)]; } while (cand.length > 1 && i === last);
       if (last >= 0) tiles[last].classList.remove("hot");
@@ -296,23 +343,24 @@ export async function onRequestGet() {
       for (const d of days) { const o = document.createElement("option"); o.value = d; o.textContent = d.replace(/-/g, ". ") + " (" + all.filter(p => dayOf(p.created) === d).length + "장)"; sel.appendChild(o); }
       sel.value = days.includes(cur) ? cur : "";
       if (!keepWall && (all.length !== before || !tiles.length)) buildWall();
-    } catch (e) { $("count").textContent = "불러오지 못했어요: " + e.message; return; }
+    } catch (e) { $("count").textContent = "사진 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요 (" + e.message + ")"; return; }
     syncCount();
   }
   async function init() { await refresh(false); renderWinners(); setInterval(() => { if (!busy && !$("reveal").classList.contains("on")) refresh(false); }, 30000); }
   $("go").onclick = draw;
   $("day").onchange = () => { buildWall(); syncCount(); };
-  $("reset").onclick = () => { if (busy) return; if (!confirm("당첨 기록을 모두 지울까요? 지우면 이미 당첨된 사진도 다시 뽑힐 수 있어요.")) return; winners = []; save(winners); renderWinners(); buildWall(); syncCount(); };
+  $("reset").onclick = () => { if (busy) return; if (!winners.length) return; if (!confirm("당첨 기록 " + winners.length + "건을 지울까요?\\n지우면 이미 당첨된 사진도 다시 뽑힐 수 있어요.")) return; winners = []; save(winners); renderWinners(); buildWall(); syncCount(); };
   $("fs").onclick = () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!busy) buildWall(); }, 250); });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") { closeReveal(); return; }
-    if ((e.code === "Space" || e.key === "Enter") && e.target.tagName !== "SELECT") { e.preventDefault(); draw(); }
+    if ((e.code === "Space" || e.key === "Enter") && !/^(SELECT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); draw(); }
   });
   // 내리는 눈 (가볍게: 작은 점 90개)
   (() => {
     const c = $("snow"), x = c.getContext("2d"); let flakes = [];
     const size = () => { c.width = innerWidth; c.height = innerHeight; flakes = Array.from({ length: 90 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: .8 + Math.random() * 2.4, v: .3 + Math.random() * .9, d: Math.random() * 6.28 })); };
+    if (reduced.matches) return;
     size(); addEventListener("resize", size);
     (function tick() {
       x.clearRect(0, 0, c.width, c.height); x.fillStyle = "rgba(255,255,255,.85)";
