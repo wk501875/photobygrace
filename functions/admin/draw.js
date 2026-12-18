@@ -59,8 +59,10 @@ export async function onRequestGet() {
   .verse .pill em { font-style:normal; color:var(--red); }
   .verse .pill small { font-size:.72em; font-weight:700; color:#33456F; }
   .holly { width:clamp(34px,5vh,58px); height:auto; }
-  .ctrl { position:fixed; z-index:5; top:10px; right:14px; display:flex; gap:8px; align-items:center; opacity:.8; transition:opacity .2s ease; }
-  .ctrl:hover, .ctrl:focus-within { opacity:1; }
+  /* 설정 버튼들은 평소엔 숨김 — 마우스를 움직이거나 Tab을 누르면 잠깐 나타남 (추첨 중엔 계속 숨김) */
+  .ctrl { position:fixed; z-index:5; top:10px; right:14px; display:flex; gap:8px; align-items:center; transition:opacity .3s ease; }
+  body.calm .ctrl, body.calm .winners { opacity:0; pointer-events:none; }
+  body.calm { cursor:none; }
   select, .ghost { font:inherit; font-size:13px; min-height:40px; color:var(--snow); background:rgba(3,14,60,.7); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:8px 14px; cursor:pointer; transition:background-color .15s ease, transform .12s var(--ease-out); }
   .ghost:active { transform:scale(.96); }
   @media (hover:hover) and (pointer:fine) { select:hover, .ghost:hover { background:rgba(14,52,134,.9); } }
@@ -68,18 +70,24 @@ export async function onRequestGet() {
   select option { color:#222; }
   .count { color:var(--snow); font-size:13px; font-variant-numeric:tabular-nums; }
 
-  /* ---- 가운데: 사진 벽 (눈처럼 흰 테두리) ---- */
-  .wall { position:relative; z-index:2; min-height:0; }
-  .tile { position:absolute; border-radius:8px; overflow:hidden; background:#fff; border:4px solid #fff; box-shadow:0 12px 26px -12px rgba(0,0,0,.7);
-          transition:opacity .35s ease, box-shadow .12s ease, transform .12s ease; }
-  .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; opacity:0; transition:opacity .6s ease; border-radius:4px; }
+  /* ---- 가운데: 사진들이 줄지어 흘러감 (눈처럼 흰 테두리) ---- */
+  .wall { position:relative; z-index:2; min-height:0; overflow:hidden; transition:opacity .35s ease; }
+  .row { position:absolute; left:0; right:0; transition:opacity .45s ease, filter .45s ease; }
+  .track { position:absolute; left:0; top:0; height:100%; will-change:transform; }
+  .tile { position:absolute; top:0; border-radius:8px; overflow:hidden; background:#fff; border:4px solid #fff; box-shadow:0 12px 26px -12px rgba(0,0,0,.7); }
+  .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; opacity:0; transition:opacity .5s ease; border-radius:4px; }
   .tile img.ok { opacity:1; }
   .tile .badge { position:absolute; z-index:1; left:6px; top:6px; font-family:"Jua",sans-serif; font-size:13px; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; box-shadow:0 0 0 2px #fff; }
   .tile.won img { filter:grayscale(.6) brightness(.55); }
-  .tile::after { content:""; position:absolute; inset:0; background:rgba(3,14,60,.62); opacity:0; transition:opacity .15s ease; pointer-events:none; }
-  .wall.spin .tile::after { opacity:1; }
-  .wall.spin .tile.hot::after { opacity:0; }
-  .wall.spin .tile.hot { transform:scale(1.07); z-index:2; border-color:var(--gold); box-shadow:0 0 0 3px #fff, 0 0 46px 10px rgba(255,210,74,.8); }
+  .wall.spin .row:not(.target) { opacity:.28; }
+  /* 가운데 금색 틀: 추첨 줄의 한가운데에 고정, 사진이 그 밑을 지나가다 멈춤 */
+  .aim { position:absolute; z-index:3; border:6px solid var(--gold); border-radius:12px; pointer-events:none; opacity:0;
+         box-shadow:0 0 0 3px #fff, 0 0 40px 8px rgba(255,210,74,.75), inset 0 0 24px rgba(255,210,74,.35);
+         transition:opacity .3s ease, transform .3s var(--ease-out); }
+  .wall.spin .aim { opacity:1; }
+  .tile { transition:opacity .35s ease; }
+  .wall.locked .tile:not(.hot) { opacity:.3; }
+  .aim.lock { transform:scale(1.06); }
   .empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:8px; font-family:"Jua",sans-serif; font-size:30px; color:var(--snow); }
   .empty small { font-family:"Noto Sans KR",sans-serif; font-size:17px; color:rgba(244,248,255,.85); }
 
@@ -125,7 +133,7 @@ export async function onRequestGet() {
     #snow { display:none; }
     .reveal img { transition:opacity .3s ease; }
     .reveal .msg { transform:none; transition:opacity .3s ease; }
-    .wall.spin .tile.hot { transform:none; }
+    .aim.lock { transform:none; }
   }
   .reveal .msg .title { font-size:clamp(42px,6vw,84px); }
   .reveal .msg #msgSub { display:inline-block; margin-top:14px; background:var(--cream); color:#1E2A4A; font-weight:900; font-size:clamp(16px,1.7vw,24px);
@@ -144,7 +152,7 @@ export async function onRequestGet() {
   <span class="count" id="count" aria-live="polite">불러오는 중…</span>
   <button class="ghost" id="snd" type="button" aria-pressed="true">소리 켜짐</button>
   <button class="ghost" id="reset" type="button">당첨 기록 지우기</button>
-  <button class="ghost" id="fs" type="button">전체 화면</button>
+  <button class="ghost" id="fs" type="button" title="F 키로도 켜고 끌 수 있어요">전체 화면 (F)</button>
 </div>
 <div class="winners" id="winners" aria-label="당첨 기록"></div>
 <div class="wall" id="wall"></div>
@@ -160,7 +168,7 @@ export async function onRequestGet() {
   const KEY = "pbg-draw-winners";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
   const save = (w) => { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch {} };
-  let all = [], winners = load(), busy = false, shown = [], tiles = [];
+  let all = [], winners = load(), busy = false;
   const dayOf = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }); };
   const thumb = (id) => "/img/" + id + "?t=1", full = (id) => "/img/" + id;
   const rand = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
@@ -170,59 +178,117 @@ export async function onRequestGet() {
   const inDay = () => { const d = $("day").value; return all.filter(p => !d || dayOf(p.created) === d); };
   const pool = () => { const w = wonSet(); return inDay().filter(p => !w.has(p.id)); };
 
-  // ---- 사진 벽: 사진 수에 맞춰 화면을 최대한 크게 채움 (2:3 타일) ----
-  let layout = { cols: 1, rows: 1, w: 100, h: 150, x0: 0, y0: 0, gap: 10, cap: 1 };
-  function computeLayout(n) {
-    const W = $("wall").clientWidth - 24, H = $("wall").clientHeight - 8, gap = W > 900 ? 10 : 6;
-    let best = null;
-    for (let cols = 1; cols <= 40; cols++) {
-      const w = (W - gap * (cols - 1)) / cols, h = w * 1.5, rows = Math.floor((H + gap) / (h + gap));
-      if (rows < 1) continue;
-      if (cols * rows >= n && (!best || w > best.w)) best = { cols, rows: Math.ceil(n / cols), w, h, cap: cols * rows };
-    }
-    if (!best) {   // 사진이 아주 많으면: 타일 높이 170px 이상 유지, 보이는 만큼만 (몇 초마다 바뀜)
-      const rows = Math.max(1, Math.floor((H + gap) / (170 + gap))), h = (H - gap * (rows - 1)) / rows, w = h / 1.5;
-      const cols = Math.max(1, Math.floor((W + gap) / (w + gap)));
-      best = { cols, rows, w, h, cap: cols * rows };
-    }
-    const usedW = best.cols * best.w + (best.cols - 1) * gap, usedH = best.rows * best.h + (best.rows - 1) * gap;
-    layout = { ...best, gap, x0: 12 + (W - usedW) / 2, y0: 4 + (H - usedH) / 2 };
-  }
-  function placeTile(el, i) {
-    const c = i % layout.cols, r = Math.floor(i / layout.cols);
-    Object.assign(el.style, { left: layout.x0 + c * (layout.w + layout.gap) + "px", top: layout.y0 + r * (layout.h + layout.gap) + "px", width: layout.w + "px", height: layout.h + "px" });
-  }
-  function setTilePhoto(el, p) {
-    el.dataset.id = p.id;
-    const img = el.querySelector("img"); img.classList.remove("ok"); img.onload = () => img.classList.add("ok"); img.src = thumb(p.id);
-    const wi = winners.findIndex(w => w.id === p.id);
+  // ---- 사진 줄: 지금까지 찍힌 사진들이 줄지어 천천히 흘러감 (줄마다 방향이 반대) ----
+  const mod = (a, n) => ((a % n) + n) % n;
+  let reel = { rows: [], W: 0, tw: 0, th: 0, s: 0 }, spinning = null;
+  function markTile(el) {
+    const wi = winners.findIndex(w => w.id === el.dataset.id);
     el.classList.toggle("won", wi >= 0);
     const b = el.querySelector(".badge"); b.hidden = wi < 0; b.textContent = wi >= 0 ? (wi + 1) + "번 당첨" : "";
   }
-  function buildWall() {
-    const list = inDay(), wall = $("wall");
-    wall.innerHTML = ""; tiles = []; shown = [];
-    if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
-    computeLayout(list.length);
-    const w = wonSet(), order = [...shuffle(list.filter(p => !w.has(p.id))), ...list.filter(p => w.has(p.id))];   // 아직 당첨 안 된 사진 먼저
-    shown = order.slice(0, layout.cap);
-    shown.forEach((p, i) => {
+  function setTilePhoto(el, p) {
+    if (el.dataset.id === p.id) { markTile(el); return; }
+    el.dataset.id = p.id;
+    const img = el.querySelector("img"); img.classList.remove("ok"); img.onload = () => img.classList.add("ok"); img.src = thumb(p.id);
+    if (img.complete && img.naturalWidth) img.classList.add("ok");
+    markTile(el);
+  }
+  function paintIndex(R, j) { for (const t of R.tiles) if (t.j === j) setTilePhoto(t.el, R.seq[j]); }
+  function renderRow(R) {
+    const n = R.seq.length; R.L = n * reel.s;
+    const copies = Math.ceil((reel.W + reel.s) / R.L) + 1;
+    R.track.innerHTML = ""; R.tiles = [];
+    for (let c = 0; c < copies; c++) for (let j = 0; j < n; j++) {
       const el = document.createElement("div"); el.className = "tile";
       el.innerHTML = '<img alt=""><span class="badge" hidden></span>';
-      placeTile(el, i); setTilePhoto(el, p); wall.appendChild(el); tiles.push(el);
+      Object.assign(el.style, { left: (c * n + j) * reel.s + "px", width: reel.tw + "px", height: reel.th + "px" });
+      setTilePhoto(el, R.seq[j]); R.track.appendChild(el); R.tiles.push({ el, j });
+    }
+  }
+  function buildWall() {
+    const list = inDay(), wall = $("wall");
+    wall.innerHTML = ""; reel.rows = [];
+    if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
+    const W = wall.clientWidth, H = wall.clientHeight, gap = W > 900 ? 18 : 10;
+    const rows = Math.max(1, Math.min(3, Math.floor((H - 20 + gap) / (250 + gap))));
+    const th = Math.min(600, (H - 20 - gap * (rows - 1)) / rows), tw = th / 1.5;
+    reel = { rows: [], W, tw, th, s: tw + gap };
+    const y0 = (H - (rows * th + (rows - 1) * gap)) / 2;
+    const perRow = Math.ceil(W / reel.s) + 1, split = list.length >= rows * perRow * 1.3;   // 사진이 많으면 줄마다 나눠서, 적으면 줄마다 전부 (순서는 다르게)
+    const mixed = shuffle(list);
+    for (let r = 0; r < rows; r++) {
+      const seq = split ? mixed.filter((_, i) => i % rows === r) : shuffle(list);
+      const el = document.createElement("div"); el.className = "row";
+      Object.assign(el.style, { top: y0 + r * (th + gap) + "px", height: th + "px" });
+      const track = document.createElement("div"); track.className = "track"; el.appendChild(track); wall.appendChild(el);
+      const R = { el, track, seq, tiles: [], dir: r % 2 ? -1 : 1, off: rand(seq.length) * reel.s, cur: 0, top: y0 + r * (th + gap) };
+      R.cur = R.dir * idleSpeed(); renderRow(R); reel.rows.push(R);
+    }
+    const aim = document.createElement("div"); aim.className = "aim"; aim.id = "aim"; wall.appendChild(aim);
+    paint();
+  }
+  const idleSpeed = () => reduced.matches ? 0 : Math.max(36, reel.W / 40);   // 평소: 화면 폭을 40초에 지나가는 속도
+  function paint() { for (const R of reel.rows) R.track.style.transform = "translate3d(" + (-mod(R.off, R.L)) + "px,0,0)"; }
+  let lastT = 0;
+  (function frame(t) {
+    const dt = Math.min(.05, lastT ? (t - lastT) / 1000 : 0); lastT = t;
+    if (spinning) spinning.step(t, dt);
+    else for (const R of reel.rows) { R.cur += (R.dir * idleSpeed() - R.cur) * Math.min(1, dt * 1.2); R.off += R.cur * dt; }
+    if (reel.rows.length) paint();
+    requestAnimationFrame(frame);
+  })(0);
+
+  // ---- 추첨: 모든 줄이 확 빨라졌다가 → 천천히 멈추며 가운데 금색 틀 안에 당첨 사진이 딱 섬 ----
+  function spin(winner) {
+    return new Promise((done) => {
+      const rows = reel.rows, R = rows[Math.floor((rows.length - 1) / 2)], wall = $("wall"), aim = $("aim");
+      rows.forEach(x => x.el.classList.toggle("target", x === R));
+      Object.assign(aim.style, { left: reel.W / 2 - reel.tw / 2 - 9 + "px", top: R.top - 9 + "px", width: reel.tw + 18 + "px", height: reel.th + 18 + "px" });
+      aim.classList.remove("lock"); wall.classList.add("spin");
+      const VMAX = reduced.matches ? 1300 : Math.max(2200, reel.W * 1.5), T1 = .9, T2 = reduced.matches ? .6 : 1.6, T3n = 3.6;
+      const t0 = performance.now(), v0 = rows.map(x => x.cur);
+      let tc = 0, D = 0, T3 = 1, x0 = 0, jw = -1, lastIdx = null, lastTick = 0, step = 0, finished = false;
+      const plan = () => {
+        x0 = R.off; const n = R.seq.length, s = reel.s, L = R.L;
+        const nominal = Math.max(VMAX * T3n / 3, reel.W + 2 * s);
+        const tgt = (j) => mod(j * s + reel.tw / 2 - reel.W / 2, L);
+        const Dfor = (j, lo) => lo + mod(R.dir * (tgt(j) - x0) - lo, L);
+        jw = R.seq.findIndex(p => p.id === winner.id);
+        if (jw >= 0 && L <= nominal * 1.6) D = Dfor(jw, nominal * .8);
+        else {   // 당첨 사진을 "멈출 자리"(지금은 화면 밖)에 넣어 둠
+          const jn = Math.round(mod(x0 + R.dir * nominal + reel.W / 2 - reel.tw / 2, L) / s) % n;
+          if (jw >= 0 && jw !== jn) { R.seq[jw] = R.seq[jn]; paintIndex(R, jw); }
+          R.seq[jn] = winner; paintIndex(R, jn); jw = jn; D = Dfor(jw, nominal - s);
+        }
+        T3 = 3 * D / VMAX;
+      };
+      const finish = () => {
+        finished = true; rows.forEach(x => x.cur = 0);
+        const wr = wall.getBoundingClientRect(), cx = wr.left + reel.W / 2;
+        let best = null, bd = 1e9;
+        for (const t of R.tiles) if (t.j === jw) { const r = t.el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = t.el; } }
+        if (best) best.classList.add("hot"); wall.classList.add("locked"); aim.classList.add("lock"); fanfare();
+        setTimeout(() => done(best), 1000);
+      };
+      spinning = { step(t, dt) {
+        if (finished) return;
+        const e = (t - t0) / 1000;
+        if (e < T1 + T2) {
+          const k = e < T1 ? (1 - Math.cos(Math.PI * e / T1)) / 2 : 1;
+          rows.forEach((x, i) => { x.cur = v0[i] * (1 - k) + x.dir * VMAX * k; x.off += x.cur * dt; });
+        } else {
+          if (!tc) { tc = e; plan(); }
+          const u = Math.min(1, (e - tc) / T3), f = 1 - Math.pow(1 - u, 3), v = VMAX * (1 - u) * (1 - u);
+          rows.forEach(x => { x.cur = x.dir * v; if (x === R) x.off = x0 + R.dir * D * f; else x.off += x.cur * dt; });
+          if (u >= 1) { paint(); finish(); return; }
+        }
+        // 가운데 틀을 사진이 하나 지날 때마다 "틱"
+        const idx = Math.floor((R.off + reel.W / 2) / reel.s);
+        if (lastIdx !== null && idx !== lastIdx && t - lastTick > 34) { tick(step++); lastTick = t; }
+        lastIdx = idx;
+      } };
     });
   }
-  // 사진이 화면보다 많으면 몇 장씩 천천히 바꿔 보여 줌
-  setInterval(() => {
-    if (busy || !tiles.length) return;
-    const list = inDay(); if (list.length <= tiles.length) return;
-    const on = new Set(shown.map(p => p.id)), rest = shuffle(list.filter(p => !on.has(p.id)));
-    for (let k = 0; k < Math.min(3, rest.length); k++) {
-      const i = rand(tiles.length), el = tiles[i], p = rest[k];
-      el.style.opacity = 0;
-      setTimeout(() => { if (busy) { el.style.opacity = 1; return; } shown[i] = p; setTilePhoto(el, p); el.style.opacity = 1; }, 380);
-    }
-  }, 5000);
 
   function syncCount() {
     const n = pool().length;
@@ -330,37 +396,20 @@ export async function onRequestGet() {
     if (busy) return;
     if (closeReveal()) return;
     audio();   // 누른 그 순간에 소리를 준비해야 아이패드·사파리에서도 남
-    busy = true; syncCount();
+    busy = true; syncCount(); calm();
     await refresh(true);
     const p = pool(); if (!p.length) { busy = false; syncCount(); return; }
     const picked = await nextPicked(p);
     const winner = picked || p[rand(p.length)];
-    if (!tiles.length) buildWall();
-    // 당첨 사진이 벽에 없으면 아직 당첨 안 된 자리 하나와 바꿔 넣음
-    let wi = shown.findIndex(x => x.id === winner.id);
-    if (wi < 0) {
-      const w = wonSet(), slots = shown.map((x, i) => i).filter(i => !w.has(shown[i].id));
-      wi = slots.length ? slots[rand(slots.length)] : rand(tiles.length);
-      shown[wi] = winner; setTilePhoto(tiles[wi], winner);
-    }
+    if (!reel.rows.length) buildWall();
     const pre = new Image(); pre.src = full(winner.id);   // 크게 보여 줄 원본을 미리 불러 둠
-    const won = wonSet(), cand = tiles.map((el, i) => i).filter(i => !won.has(shown[i].id));
-    const wall = $("wall"); wall.classList.add("spin");
-    let step = 0;
-    let delay = reduced.matches ? 220 : 45, last = -1; const t0 = performance.now();
-    while (performance.now() - t0 < 4800 || delay < 360) {
-      let i; do { i = cand[rand(cand.length)]; } while (cand.length > 1 && i === last);
-      if (last >= 0) tiles[last].classList.remove("hot");
-      tiles[i].classList.add("hot"); last = i; tick(step++);
-      await sleep(delay); if (performance.now() - t0 > 2400) delay = Math.min(460, delay * 1.17);
-    }
-    if (last >= 0) tiles[last].classList.remove("hot");
-    tiles[wi].classList.add("hot"); fanfare(); await sleep(900);
+    const el = await spin(winner);
     winners.push({ id: winner.id, at: new Date().toISOString() }); save(winners);
     if (picked) usePicked(winner.id);
-    reveal(winner.id, winners.length, tiles[wi]);
-    await sleep(300);
-    tiles[wi].classList.remove("hot"); wall.classList.remove("spin"); setTilePhoto(tiles[wi], winner);
+    reveal(winner.id, winners.length, el);
+    await sleep(350);
+    $("wall").classList.remove("spin", "locked"); $("aim").classList.remove("lock"); document.querySelectorAll(".tile.hot").forEach(t => t.classList.remove("hot")); spinning = null;
+    document.querySelectorAll(".tile").forEach(markTile);
     busy = false; syncCount(); renderWinners();
   }
 
@@ -375,7 +424,7 @@ export async function onRequestGet() {
       sel.innerHTML = '<option value="">모든 날짜</option>';
       for (const d of days) { const o = document.createElement("option"); o.value = d; o.textContent = d.replace(/-/g, ". ") + " (" + all.filter(p => dayOf(p.created) === d).length + "장)"; sel.appendChild(o); }
       sel.value = days.includes(cur) ? cur : "";
-      if (!keepWall && (all.length !== before || !tiles.length)) buildWall();
+      if (!keepWall && (all.length !== before || !reel.rows.length)) rebuildSoft();
     } catch (e) { $("count").textContent = "사진 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요 (" + e.message + ")"; return; }
     syncCount();
   }
@@ -383,10 +432,21 @@ export async function onRequestGet() {
   $("go").onclick = draw;
   $("day").onchange = () => { buildWall(); syncCount(); };
   $("reset").onclick = () => { if (busy) return; if (!winners.length) return; if (!confirm("당첨 기록 " + winners.length + "건을 지울까요?\\n지우면 이미 당첨된 사진도 다시 뽑힐 수 있어요.")) return; winners = []; save(winners); renderWinners(); buildWall(); syncCount(); };
-  $("fs").onclick = () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
+  const toggleFs = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
+  $("fs").onclick = toggleFs;
+  // 새 사진이 들어오면 살짝 사라졌다 다시 채움
+  function rebuildSoft() { const w = $("wall"); if (!reel.rows.length) { buildWall(); return; } w.style.opacity = 0; setTimeout(() => { if (!busy) buildWall(); w.style.opacity = 1; }, 360); }
+  // 설정 버튼 자동 숨김
+  let uiT = 0;
+  function calm() { clearTimeout(uiT); if (!document.querySelector(".ctrl:focus-within")) document.body.classList.add("calm"); }
+  function wake() { if (busy) return; document.body.classList.remove("calm"); clearTimeout(uiT); uiT = setTimeout(calm, 2500); }
+  addEventListener("mousemove", wake); addEventListener("touchstart", wake, { passive: true });
+  document.body.classList.add("calm");
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!busy) buildWall(); }, 250); });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") { closeReveal(); return; }
+    if (e.key === "Tab") wake();
+    if ((e.key === "f" || e.key === "F") && e.target.tagName !== "SELECT") { toggleFs(); return; }
     if ((e.code === "Space" || e.key === "Enter") && !/^(SELECT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); draw(); }
   });
   // 내리는 눈 (가볍게: 작은 점 90개)
