@@ -142,6 +142,7 @@ export async function onRequestGet() {
 <div class="ctrl">
   <select id="day" aria-label="날짜"><option value="">모든 날짜</option></select>
   <span class="count" id="count" aria-live="polite">불러오는 중…</span>
+  <button class="ghost" id="snd" type="button" aria-pressed="true">소리 켜짐</button>
   <button class="ghost" id="reset" type="button">당첨 기록 지우기</button>
   <button class="ghost" id="fs" type="button">전체 화면</button>
 </div>
@@ -244,6 +245,36 @@ export async function onRequestGet() {
 
   // ---- 당첨 사진 크게: 벽의 그 자리에서 가운데로 커짐 ----
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // ---- 소리: 파일 없이 브라우저에서 바로 만듦 (틱틱틱 → 당첨 팡파레). 오른쪽 위 버튼으로 끄고 켬 ----
+  const SND = "pbg-draw-sound";
+  let soundOn = (() => { try { return localStorage.getItem(SND) !== "off"; } catch { return true; } })(), actx = null, master = null;
+  function audio() {
+    if (!soundOn) return null;
+    if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; actx = new A(); master = actx.createGain(); master.gain.value = .55; master.connect(actx.destination); }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + start;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  }
+  // 사진이 바뀔 때마다 짧은 "틱" (느려질수록 조금씩 높아짐)
+  const tick = (step) => { tone(1500 + Math.min(step, 40) * 12, 0, .05, "triangle", .22); tone(3000, 0, .02, "sine", .05); };
+  // 멈추는 순간 "딩", 이어서 밝은 장조 팡파레
+  function fanfare() {
+    tone(1568, 0, .9, "sine", .35); tone(2349, 0, .7, "sine", .12);
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => { tone(f, .45 + i * .11, .5, "triangle", .3); tone(f * 2, .45 + i * .11, .3, "sine", .06); });
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(f => { tone(f, .95, 1.6, "triangle", .16); tone(f * 2, .95, 1.1, "sine", .04); });
+    for (let k = 0; k < 10; k++) tone(2000 + Math.random() * 3000, 1 + Math.random() * 1.2, .12, "sine", .05);   // 반짝이
+  }
+  function syncSound() { const b = $("snd"); b.textContent = soundOn ? "소리 켜짐" : "소리 꺼짐"; b.setAttribute("aria-pressed", String(soundOn)); }
+  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SND, soundOn ? "on" : "off"); } catch {} syncSound(); if (soundOn) tick(0); };
+  syncSound();
   let closeT = 0, lastFocus = null;
   function reveal(id, no, fromEl) {
     const rv = $("reveal"), big = $("big");
@@ -298,6 +329,7 @@ export async function onRequestGet() {
   async function draw() {
     if (busy) return;
     if (closeReveal()) return;
+    audio();   // 누른 그 순간에 소리를 준비해야 아이패드·사파리에서도 남
     busy = true; syncCount();
     await refresh(true);
     const p = pool(); if (!p.length) { busy = false; syncCount(); return; }
@@ -314,15 +346,16 @@ export async function onRequestGet() {
     const pre = new Image(); pre.src = full(winner.id);   // 크게 보여 줄 원본을 미리 불러 둠
     const won = wonSet(), cand = tiles.map((el, i) => i).filter(i => !won.has(shown[i].id));
     const wall = $("wall"); wall.classList.add("spin");
+    let step = 0;
     let delay = reduced.matches ? 220 : 45, last = -1; const t0 = performance.now();
     while (performance.now() - t0 < 4800 || delay < 360) {
       let i; do { i = cand[rand(cand.length)]; } while (cand.length > 1 && i === last);
       if (last >= 0) tiles[last].classList.remove("hot");
-      tiles[i].classList.add("hot"); last = i;
+      tiles[i].classList.add("hot"); last = i; tick(step++);
       await sleep(delay); if (performance.now() - t0 > 2400) delay = Math.min(460, delay * 1.17);
     }
     if (last >= 0) tiles[last].classList.remove("hot");
-    tiles[wi].classList.add("hot"); await sleep(900);
+    tiles[wi].classList.add("hot"); fanfare(); await sleep(900);
     winners.push({ id: winner.id, at: new Date().toISOString() }); save(winners);
     if (picked) usePicked(winner.id);
     reveal(winner.id, winners.length, tiles[wi]);
