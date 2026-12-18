@@ -649,6 +649,10 @@
     set(v) { try { localStorage.setItem("booth", JSON.stringify(v)); } catch {} },
   };
   let S = Object.assign({ countdown: C.countdown, mirror: C.mirror, pickMore: C.pickMore !== false, uploadUrl: "", eventCode: "", autoSave: !matchMedia("(pointer: coarse)").matches, deviceId: "" }, store.get());
+  // config.settingsVersion이 올라가면 태블릿에 예전에 저장된 카운트다운·여러 장 고르기를 config 값으로 다시 맞춤 (운영 코드 등은 그대로)
+  if (C.settingsVersion && S.settingsVersion !== C.settingsVersion) {
+    S.countdown = C.countdown; S.pickMore = C.pickMore !== false; S.settingsVersion = C.settingsVersion; store.set(S);
+  }
 
   $("title").textContent = C.title || "Here by Grace";
   $("subtitle").textContent = C.subtitle || "";
@@ -1036,7 +1040,7 @@
     updateGuide(pose);
     $("chip").hidden = false; $("chipNo").textContent = two(i + 1) + "/" + two(total); $("chipPose").textContent = poseTxt;
     $("poseNo").textContent = "Cut " + two(i + 1) + " / " + two(total); $("poseText").textContent = poseTxt;
-    showRing("준비!", true); await sleep(900);
+    showRing("준비!", true); await sleep(550);
     for (let s = S.countdown; s > 0; s--) { showRing(s); beep(660, 0.08); await sleep(1000); }
     $("count").hidden = true;
     beep(990, 0.15);
@@ -1045,7 +1049,7 @@
     if (wj) into[i].thumb = jesusThumb(into[i], pose);   // 고르기 화면 작은 사진에도 예수님
     const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
     liveIndex = -1; renderThumbs();
-    await sleep(800);
+    await sleep(450);
   }
   // 한 컷 다시 찍기 (결과 화면에서)
   async function runSession(indices) {
