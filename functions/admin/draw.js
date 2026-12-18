@@ -19,7 +19,11 @@ export async function onRequestGet() {
   html, body { margin:0; height:100%; -webkit-font-smoothing:antialiased; }
   body { color:var(--snow); overflow:hidden; font-family:"Noto Sans KR",system-ui,sans-serif; display:grid; grid-template-rows:auto minmax(0,1fr) var(--band);
          background: radial-gradient(ellipse 75% 60% at 50% 30%, #2160B4 0%, var(--navy2) 42%, var(--navy) 78%, #030E3C 100%); }
-  .stars, #snow { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .stars, #snow, .paper { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  /* 종이 질감: 아주 옅은 결 + 가장자리 살짝 어둡게 (포스터의 수채화 종이 느낌) */
+  .paper { z-index:1; opacity:.24; mix-blend-mode:soft-light;
+           background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .paper::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse 85% 80% at 50% 45%, transparent 60%, rgba(0,0,0,.55) 100%); }
   .stars { background-image:
       radial-gradient(1.8px 1.8px at 8% 14%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 22% 48%, #fff 50%, transparent 51%),
       radial-gradient(2px 2px at 36% 9%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 61% 44%, #fff 50%, transparent 51%),
@@ -37,10 +41,14 @@ export async function onRequestGet() {
   .title { position:relative; display:inline-flex; align-items:flex-end; gap:.28em; font-family:"Jua",sans-serif; font-size:clamp(46px, 8.6vh, 112px); line-height:1; }
   .title .w { display:inline-flex; }
   .ch { position:relative; display:inline-block; }
-  .ch::before { content:attr(data-t); position:absolute; inset:0; -webkit-text-stroke:.11em #fff; color:#fff; z-index:-1; text-shadow:0 .08em 0 #0B2470, 0 .12em .3em rgba(0,0,0,.45); }
-  .ch.red { background:linear-gradient(180deg, #FF6B5C 0%, #F0281F 45%, #B80F0B 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .ch.white { color:#fff; }
-  .ch.white::before { -webkit-text-stroke:.09em #2B54B8; color:#2B54B8; }
+  /* 포스터처럼 통통한 입체 글씨: 앞면은 그라데이션, 뒤(::before)에 두꺼운 테두리 + 아래로 밀린 옆면 + 부드러운 그림자 */
+  .ch::before { content:attr(data-t); position:absolute; inset:0; z-index:-1; }
+  .ch.red { background:linear-gradient(180deg, #FF8A6A 0%, #F4502F 42%, #D9301C 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .ch.red::before { -webkit-text-stroke:.03em #E0442A; color:#E0442A;
+                    text-shadow:0 .025em 0 #B92A17, 0 .05em 0 #9E2012, 0 .075em .01em #8A1A0E, 0 .16em .32em rgba(2,10,45,.55); }
+  .ch.white { background:linear-gradient(180deg, #FFFFFB 0%, #FFF6E4 48%, #F1DCBC 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .ch.white::before { -webkit-text-stroke:.03em #F6E7CD; color:#F6E7CD;
+                      text-shadow:0 .025em 0 #DCC29B, 0 .05em 0 #C6A77C, 0 .075em .01em #A88560, 0 .16em .32em rgba(2,10,45,.55); }
   /* 눈 모자: 빨간 글자 위에 소복이 */
   .ch.red::after { content:""; position:absolute; left:14%; right:14%; top:-.03em; height:.17em; border-radius:50% 50% 45% 45% / 80% 80% 40% 40%;
                    background: radial-gradient(circle at 25% 100%, #fff 0 .07em, transparent .075em), radial-gradient(circle at 70% 100%, #fff 0 .06em, transparent .065em), #fff;
@@ -140,7 +148,7 @@ export async function onRequestGet() {
                       padding:.45em 1.4em; border-radius:999px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #F2B3AA, 0 8px 24px -10px rgba(0,0,0,.6); }
   .reveal .msg #msgSub em { font-style:normal; color:var(--red); }
 </style></head><body>
-<div class="stars" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
+<div class="stars" aria-hidden="true"></div><div class="paper" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
 <i class="sparkle" aria-hidden="true" style="left:6%;top:6%"></i><i class="sparkle" aria-hidden="true" style="left:20%;top:3%;transform:scale(.7)"></i><i class="sparkle" aria-hidden="true" style="right:22%;top:5%;transform:scale(.8)"></i><i class="sparkle" aria-hidden="true" style="right:7%;top:10%"></i>
 <div class="top">
   <h1 class="title" aria-label="2026 성도 교제의 밤"><span class="burst l"><i></i><i></i><i></i></span><span class="w"><span class="ch red" data-t="2">2</span><span class="ch red" data-t="0">0</span><span class="ch red" data-t="2">2</span><span class="ch red" data-t="6">6</span></span><span class="w"><span class="ch white" data-t="성">성</span><span class="ch white" data-t="도">도</span></span><span class="w"><span class="ch white" data-t="교">교</span><span class="ch white" data-t="제">제</span><span class="ch white" data-t="의">의</span></span><span class="w"><span class="ch red" data-t="밤">밤</span></span><span class="burst r"><i></i><i></i><i></i></span></h1>
