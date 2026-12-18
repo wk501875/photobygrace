@@ -895,7 +895,12 @@
       bt.innerHTML = `<div class="fbox"><img class="fimg" alt="" src="${frameImage(layout, k, 420)}"></div><div class="card-meta"><strong></strong></div>`;
       bt.querySelector("strong").textContent = St.name;
       bt.setAttribute("aria-label", St.name + " 디자인");
-      bt.onclick = () => { frame = k; if (k === "film" && LOOKS.film) { look = "film"; previewLook(); } applyLayout(); renderPick(); renderChips(); };   // 필름 카메라 프레임은 필름 필터와 함께
+      bt.onclick = () => {   // 필름 카메라 프레임은 필름 필터와 함께, 다른 프레임으로 바꾸면 기본 필터(원본)로 되돌림
+        frame = k;
+        if (k === "film" && LOOKS.film) { look = "film"; previewLook(); }
+        else if (look === "film") { look = LOOKS[C.look] ? C.look : "none"; previewLook(); }
+        applyLayout(); renderPick(); renderChips();
+      };
       grid.appendChild(bt);
     }
     $("pickPreview").src = frameImage(layout, frame, 1100);
