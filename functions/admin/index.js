@@ -30,6 +30,7 @@ ${FONTS}
 </style></head><body>
 <header>
   <div class="grow"><span class="label">Photo Booth ✦ Admin</span><h1>${TITLE}</h1><div class="muted" id="sum">불러오는 중…</div></div>
+  <a class="refresh" href="/admin/draw" style="text-decoration:none">경품 추첨</a>
   <button class="refresh" id="refresh" type="button">새로고침</button>
 </header>
 <div class="grid" id="grid"></div>

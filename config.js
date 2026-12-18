@@ -18,14 +18,16 @@ window.BOOTH_CONFIG = {
   layouts: {
     strip4: { name: "세로 4컷", w: 1200, h: 3600, slots: [[66, 480, 1068, 648], [66, 1170, 1068, 648], [66, 1860, 1068, 648], [66, 2550, 1068, 648]] },
     grid4:  { name: "2×2 4컷", w: 2400, h: 3600, slots: [[90, 600, 1084, 1223], [1226, 600, 1084, 1223], [90, 1875, 1084, 1223], [1226, 1875, 1084, 1223]] },
-    big2:   { name: "큰 2컷",  w: 2400, h: 3600, slots: [[90, 600, 2220, 1223], [90, 1875, 2220, 1223]] },
-    group1: { name: "단체 1컷", w: 3600, h: 2880, slots: [[66, 480, 3468, 1998]] },
+    // 4장 촬영만 쓰기로 해서 큰 2컷·단체 1컷은 뺐어요. 다시 쓰려면 아래 줄 앞의 // 를 지우세요
+    // big2:   { name: "큰 2컷",  w: 2400, h: 3600, slots: [[90, 600, 2220, 1223], [90, 1875, 2220, 1223]] },
+    // group1: { name: "단체 1컷", w: 3600, h: 2880, slots: [[66, 480, 3468, 1998]] },
   },
 
   // 디자인 (frames.js): 어떤 사진 모양에도 다 입힐 수 있어요. 이 순서로 나오고, 빼고 싶은 건 지우세요.
   // white 흰색, black 검정, pastel 파스텔 무지개, minimal 화이트 미니멀, passport 은혜 여권, night 성도교제의 밤, holo 홀로그램
   // withjesus 주님과 함께 (assets/jesus 이미지 4장이 모두 있을 때만 나와요), film 필름 카메라 (사진마다 주황색 날짜)
-  styles: ["withjesus", "film", "white", "black", "pastel", "minimal", "passport", "night", "holo"],
+  // 고르기 쉽게 4가지만 (나머지: black 검정, minimal 화이트 미니멀, passport 은혜 여권, night 성도교제의 밤, holo 홀로그램)
+  styles: ["withjesus", "film", "pastel", "white"],
   // 주님과 함께: 컷마다 왼쪽에 들어가는 예수님 포즈 (1 반쪽 하트, 2 머리 위 하트, 3 옆 사람 가리키기, 4 어깨동무)
   jesus: ["assets/jesus/1.png", "assets/jesus/2.png", "assets/jesus/3.png", "assets/jesus/4.png"],
   // 예수님 크기·위치 (사진 칸 대비). 현장에서 사람과 비교해 보고 조정하세요
@@ -33,17 +35,8 @@ window.BOOTH_CONFIG = {
   jesusFit: { scale: 1.2, drop: .15, left: .12 },
   frame: "pastel",   // 처음 선택돼 있는 디자인
 
-  // 홈 화면 배경 반복 영상 (소리 없이). 빼려면 "" → 예전 흑백 홈 화면
-  // 시작 영상 (언덕길을 걸어 올라가면 무지개, 6.5초). 처음 켤 때와 촬영이 끝나 돌아올 때마다 나와요. 빼려면 ""
-  //   끝나면 무지개가 뜬 마지막 장면에 머물며 천천히 줌인 (homeIntroHold). 화면을 누르면 바로 마지막 장면으로
-  homeIntro: "media/intro-grace.mp4",
-  homeIntroPoster: "media/intro-grace.jpg",
-  homeIntroHold: true,
-  homeIntroCaptions: [{ from: .3, to: 2.2, text: "지나온 모든 걸음마다" }],   // 걷는 동안 영상 위 자막
-  homeIntroTitleAt: 2.4,   // 무지개가 뜨기 시작할 때 제목·말씀이 나타남 (초)
-  // 서 있는 반복 영상 (homeIntroHold: false일 때만 씀)
-  homeVideo: "",
-  homePoster: "media/home-loop.jpg",
+  // 시작 화면: 영상 없이 크림색 바탕에 제목·말씀·시작 버튼만 (homePlain)
+  homePlain: true,
   homeVerse: { text: "은혜로 여기까지", ref: "여호와께서 여기까지 우리를 도우셨다 · 삼상 7:12" },   // 홈 화면 제목 아래 두 줄
 
   // 컷마다 화면에 보여 줄 포즈 안내
@@ -51,13 +44,15 @@ window.BOOTH_CONFIG = {
 
   // 여러 장 찍고 고르기: 컷 수보다 extraShots장 더 찍고 마음에 드는 컷을 골라요 (세로 4컷이면 6장 중 4장)
   // 끄려면 pickMore: false (태블릿 설정에서도 바꿀 수 있어요)
-  pickMore: true,
-  extraShots: 2,
+  pickMore: false,
+  extraShots: 0,
 
   // 결과 화면에서 아무것도 안 누르면 처음 화면으로 돌아가는 시간 (초). 0이면 안 돌아감
   idleReset: 90,
 
-  countdown: 5,       // 한 컷당 카운트다운 (초)
+  countdown: 3,       // 한 컷당 카운트다운 (초)
+  // 설정 버전: 올리면 태블릿에 저장돼 있던 카운트다운·여러 장 고르기 설정을 위 값으로 다시 맞춰요
+  settingsVersion: 2,
   mirror: true,       // 셀카처럼 좌우 반전
 
   // 처음 선택돼 있는 필터 (촬영 화면에서 바꿀 수 있어요)
