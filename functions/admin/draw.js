@@ -78,35 +78,16 @@ export async function onRequestGet() {
   select option { color:#222; }
   .count { color:var(--snow); font-size:13px; font-variant-numeric:tabular-nums; }
 
-  /* ---- 가운데: 사진들이 줄지어 흘러감 (눈처럼 흰 테두리) ---- */
-  .wall { position:relative; z-index:2; min-height:0; overflow:hidden; transition:opacity .35s ease; }
-  .row { position:absolute; left:0; right:0; transition:opacity .45s ease, filter .45s ease; }
-  .track { position:absolute; left:0; top:0; height:100%; will-change:transform; }
-  .tile { position:absolute; top:0; border-radius:8px; overflow:hidden; background:#fff; border:4px solid #fff; box-shadow:0 12px 26px -12px rgba(0,0,0,.7); }
-  .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; opacity:0; transition:opacity .5s ease; border-radius:4px; }
-  .tile img.ok { opacity:1; }
-  .tile .badge { position:absolute; z-index:1; left:6px; top:6px; font-family:"Jua",sans-serif; font-size:13px; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; box-shadow:0 0 0 2px #fff; }
-  .tile.won img { filter:grayscale(.6) brightness(.55); }
-  /* 뒤에서 흐르는 사진 줄은 배경으로만 (은은하게) */
-  .wall .row { opacity:.3; }
-  .wall.spin .row { opacity:.16; }
-
-  /* ---- 가운데: 추억 앨범 — 한 장씩 넘어가다 추첨 때 쫘라락 넘어가고 당첨 사진에서 멈춤 ---- */
-  .book { position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%); perspective:2800px; }
-  .book::before { content:""; position:absolute; left:3%; right:3%; bottom:-14px; height:30px; border-radius:50%; background:rgba(0,8,40,.55); filter:blur(14px); }
-  .pg, .face { position:absolute; top:0; width:var(--pw); height:var(--ph); background:#F7EFDF; overflow:hidden; }
-  .pg.l { left:0; border-radius:12px 3px 3px 12px; box-shadow:-2px 3px 0 #E9DDC4, -4px 6px 0 #DACCAF, -6px 9px 0 #C9B996; }
-  .pg.r { left:var(--pw); border-radius:3px 12px 12px 3px; box-shadow:2px 3px 0 #E9DDC4, 4px 6px 0 #DACCAF, 6px 9px 0 #C9B996; transition:box-shadow .3s ease; }
-  .pg img, .face img { position:absolute; left:7%; right:7%; top:5.5%; bottom:5.5%; width:86%; height:89%; object-fit:cover; object-position:50% 0; border-radius:3px;
-                       box-shadow:0 2px 6px rgba(60,40,20,.28); background:#EDE3CF; }
-  /* 가운데 접히는 곳의 그늘 */
-  .pg.l::after, .face.back::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(120,90,50,.05) 0%, transparent 70%, rgba(80,55,25,.28) 100%); }
-  .pg.r::after, .face.front::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(80,55,25,.3) 0%, transparent 30%, rgba(120,90,50,.05) 100%); }
-  .leaf { position:absolute; top:0; left:var(--pw); width:var(--pw); height:var(--ph); transform-origin:0 50%; transform-style:preserve-3d; }
-  .face { left:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
-  .face.front { border-radius:3px 12px 12px 3px; }
-  .face.back { transform:rotateY(180deg); border-radius:12px 3px 3px 12px; }
-  .book.hot .pg.r { box-shadow:0 0 0 5px var(--gold), 0 0 0 9px #fff, 0 0 60px 14px rgba(255,210,74,.75); }
+  /* ---- 가운데: 폴라로이드 더미 — 추첨하면 화면 가득 커지고, 맨 위부터 한 장씩 휙휙 날아가다 마지막 한 장이 남음 ---- */
+  .wall { position:relative; z-index:2; min-height:0; }
+  .pile { position:fixed; inset:0; z-index:4; pointer-events:none; transition:opacity .35s ease; }
+  .stack { position:absolute; left:0; top:0; width:0; height:0; transition:transform .75s var(--ease-io); }
+  .card { position:absolute; left:calc(var(--cw) / -2); top:calc(var(--ch) / -2); width:var(--cw); height:var(--ch); padding:calc(var(--ch) * .014); background:#FFFDF8; border-radius:4px;
+          box-shadow:0 1px 0 rgba(0,0,0,.08), 0 22px 44px -18px rgba(0,0,0,.75), 0 3px 8px rgba(0,0,0,.25); transition:box-shadow .35s ease, transform .45s var(--ease-out); }
+  .card img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; border-radius:2px; background:#EFE7D6; }
+  .card.hot { box-shadow:0 0 0 6px var(--gold), 0 0 0 11px #fff, 0 0 90px 24px rgba(255,210,74,.7); }
+  .top, .ground { transition:opacity .5s ease; }
+  body.drawing .top, body.drawing .ground { opacity:0; }
   .empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:8px; font-family:"Jua",sans-serif; font-size:30px; color:var(--snow); }
   .empty small { font-family:"Noto Sans KR",sans-serif; font-size:17px; color:rgba(244,248,255,.85); }
 
@@ -199,136 +180,103 @@ export async function onRequestGet() {
   const inDay = () => { const d = $("day").value; return all.filter(p => !d || dayOf(p.created) === d); };
   const pool = () => { const w = wonSet(); return inDay().filter(p => !w.has(p.id)); };
 
-  // ---- 사진 줄: 지금까지 찍힌 사진들이 줄지어 천천히 흘러감 (줄마다 방향이 반대) ----
-  const mod = (a, n) => ((a % n) + n) % n;
-  let reel = { rows: [], W: 0, tw: 0, th: 0, s: 0 };
-  function markTile(el) {
-    const wi = winners.findIndex(w => w.id === el.dataset.id);
-    el.classList.toggle("won", wi >= 0);
-    const b = el.querySelector(".badge"); b.hidden = wi < 0; b.textContent = wi >= 0 ? (wi + 1) + "번 당첨" : "";
-  }
-  function setTilePhoto(el, p) {
-    if (el.dataset.id === p.id) { markTile(el); return; }
-    el.dataset.id = p.id;
-    const img = el.querySelector("img"); img.classList.remove("ok"); img.onload = () => img.classList.add("ok"); img.src = thumb(p.id);
-    if (img.complete && img.naturalWidth) img.classList.add("ok");
-    markTile(el);
-  }
-  function paintIndex(R, j) { for (const t of R.tiles) if (t.j === j) setTilePhoto(t.el, R.seq[j]); }
-  function renderRow(R) {
-    const n = R.seq.length; R.L = n * reel.s;
-    const copies = Math.ceil((reel.W + reel.s) / R.L) + 1;
-    R.track.innerHTML = ""; R.tiles = [];
-    for (let c = 0; c < copies; c++) for (let j = 0; j < n; j++) {
-      const el = document.createElement("div"); el.className = "tile";
-      el.innerHTML = '<img alt=""><span class="badge" hidden></span>';
-      Object.assign(el.style, { left: (c * n + j) * reel.s + "px", width: reel.tw + "px", height: reel.th + "px" });
-      setTilePhoto(el, R.seq[j]); R.track.appendChild(el); R.tiles.push({ el, j });
+  // ---- 폴라로이드 더미: 사진들이 테이블 위에 흩어져 쌓여 있음 (맨 위가 가운데) ----
+  const T = (q) => "translate(" + q.x + "px," + q.y + "px) rotate(" + q.r + "deg)";
+  let pile = null, cards = [], G = null, zTop = 0, zBot = 0, feedQ = [];
+  function feed(avoid) {
+    for (let t = 0; t < 4; t++) {
+      if (!feedQ.length) { const fresh = pool(); feedQ = shuffle(fresh.length ? fresh : inDay()); }
+      const p = feedQ.pop(); if (p && (!avoid || p.id !== avoid || inDay().length < 2)) return p;
     }
+    return inDay()[0];
+  }
+  function geom() {
+    const ch = Math.round(innerHeight * .8), cw = Math.round(ch / 1.5), wr = $("wall").getBoundingClientRect();
+    return { ch, cw, idle: { x: wr.left + wr.width / 2, y: wr.top + wr.height / 2, k: Math.max(.15, (wr.height - 6) / (ch * 1.18)) }, big: { x: innerWidth / 2, y: innerHeight / 2, k: 1 } };
+  }
+  function spot(center) {
+    if (center) return { x: (Math.random() - .5) * G.cw * .08, y: (Math.random() - .5) * G.ch * .03, r: (Math.random() - .5) * 5 };
+    const spanX = Math.max(G.cw * .4, Math.min(innerWidth / 2 - G.cw * .3, G.cw * 2.4));
+    return { x: (Math.random() * 2 - 1) * spanX, y: (Math.random() * 2 - 1) * G.ch * .06, r: (Math.random() * 2 - 1) * 14 };
+  }
+  function makeCard(p, q, z) {
+    const el = document.createElement("div"); el.className = "card";
+    el.innerHTML = '<img alt="">'; el.querySelector("img").src = thumb(p.id);
+    el.style.transform = T(q); el.style.zIndex = z; el._q = q; el._p = p;
+    pile.stack.appendChild(el); return el;
+  }
+  // 맨 위에 올라온 사진은 원본으로 바꿔 선명하게
+  function sharpen(el) {
+    if (!el || el._sharp) return; el._sharp = true;
+    const im = new Image(); im.onload = () => { el.querySelector("img").src = im.src; }; im.src = full(el._p.id);
+  }
+  function setStack(m, anim) {
+    pile.stack.style.transition = anim ? "" : "none";
+    pile.stack.style.transform = "translate(" + m.x + "px," + m.y + "px) scale(" + m.k + ")";
   }
   function buildWall() {
-    const list = inDay(), wall = $("wall");
-    wall.innerHTML = ""; reel.rows = [];
-    if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
-    const W = wall.clientWidth, H = wall.clientHeight, gap = W > 900 ? 18 : 10;
-    const rows = Math.max(1, Math.min(4, Math.floor((H - 20 + gap) / (150 + gap))));
-    const th = Math.min(260, (H - 20 - gap * (rows - 1)) / rows), tw = th / 1.5;
-    reel = { rows: [], W, tw, th, s: tw + gap };
-    const y0 = (H - (rows * th + (rows - 1) * gap)) / 2;
-    const perRow = Math.ceil(W / reel.s) + 1, split = list.length >= rows * perRow * 1.3;   // 사진이 많으면 줄마다 나눠서, 적으면 줄마다 전부 (순서는 다르게)
-    const mixed = shuffle(list);
-    for (let r = 0; r < rows; r++) {
-      const seq = split ? mixed.filter((_, i) => i % rows === r) : shuffle(list);
-      const el = document.createElement("div"); el.className = "row";
-      Object.assign(el.style, { top: y0 + r * (th + gap) + "px", height: th + "px" });
-      const track = document.createElement("div"); track.className = "track"; el.appendChild(track); wall.appendChild(el);
-      const R = { el, track, seq, tiles: [], dir: r % 2 ? -1 : 1, off: rand(seq.length) * reel.s, cur: 0, top: y0 + r * (th + gap) };
-      R.cur = R.dir * idleSpeed(); renderRow(R); reel.rows.push(R);
-    }
-    paint(); buildBook();
+    const wall = $("wall"); wall.innerHTML = "";
+    if (pile) pile.el.remove(); pile = null; cards = [];
+    if (!inDay().length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
+    G = geom();
+    const el = document.createElement("div"); el.className = "pile"; el.setAttribute("aria-hidden", "true");
+    el.style.setProperty("--cw", G.cw + "px"); el.style.setProperty("--ch", G.ch + "px");
+    const stack = document.createElement("div"); stack.className = "stack"; el.appendChild(stack); document.body.appendChild(el);
+    pile = { el, stack }; setStack(G.idle, false);
+    feedQ = []; zTop = 0; zBot = 0;
+    const n = Math.min(16, Math.max(8, inDay().length * 2));
+    for (let i = 0; i < n; i++) cards.push(makeCard(feed(), spot(i === n - 1), ++zTop));
+    sharpen(cards[cards.length - 1]);
   }
-  const idleSpeed = () => reduced.matches ? 0 : Math.max(36, reel.W / 40);   // 평소: 화면 폭을 40초에 지나가는 속도
-  function paint() { for (const R of reel.rows) R.track.style.transform = "translate3d(" + (-mod(R.off, R.L)) + "px,0,0)"; }
-  let lastT = 0;
-  (function frame(t) {
-    const dt = Math.min(.05, lastT ? (t - lastT) / 1000 : 0); lastT = t;
-    for (const R of reel.rows) { R.cur += (R.dir * idleSpeed() - R.cur) * Math.min(1, dt * 1.2); R.off += R.cur * dt; }
-    if (reel.rows.length) paint();
-    requestAnimationFrame(frame);
-  })(0);
-
-  // ---- 추억 앨범: 사진 한 장 = 한 쪽. 평소엔 천천히 한 장씩, 추첨 땐 쫘라락 넘어가다 마지막 오른쪽에 당첨 사진 ----
-  let book = null, feedQ = [];
-  function feed() {
-    if (!feedQ.length) feedQ = shuffle(inDay());
-    return feedQ.pop();
+  function addBottom(p, q) { const el = makeCard(p, q || spot(false), --zBot); cards.unshift(el); return el; }
+  // 맨 위 한 장을 휙 — 옆으로 날아가며 빙글
+  function flick(dur) {
+    const el = cards.pop(); if (!el) return Promise.resolve();
+    if (cards.length) sharpen(cards[cards.length - 1]);
+    const q = el._q, side = q.x > 0 ? 1 : q.x < 0 ? -1 : (Math.random() < .5 ? -1 : 1);
+    const to = { x: q.x + side * (innerWidth + G.cw * 1.5), y: q.y - G.ch * (.15 + Math.random() * .45), r: q.r + side * (25 + Math.random() * 35) };
+    const lift = { x: q.x + side * 8, y: q.y - 14, r: q.r + side * 2 };
+    const frames = reduced.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: T(q) }, { transform: T(lift) + " scale(1.03)", offset: .12 }, { transform: T(to) + " scale(1.05)" }];
+    const a = el.animate(frames, { duration: reduced.matches ? 220 : dur, easing: "cubic-bezier(.3,.4,.5,1)", fill: "forwards" });
+    return a.finished.then(() => el.remove(), () => el.remove());
   }
-  function setPage(el, p) {
-    const img = el.querySelector("img");
-    if (img.dataset.id === p.id) return;
-    img.dataset.id = p.id; img.src = thumb(p.id);
-  }
-  function buildBook() {
-    const wall = $("wall"); if (!inDay().length) { book = null; return; }
-    const H = wall.clientHeight, W = wall.clientWidth;
-    let ph = H - 30, pw = ph * .68;
-    if (pw * 2 > W * .9) { pw = W * .45; ph = pw / .68; }
-    const el = document.createElement("div"); el.className = "book";
-    Object.assign(el.style, { width: pw * 2 + "px", height: ph + "px" });
-    el.style.setProperty("--pw", pw + "px"); el.style.setProperty("--ph", ph + "px");
-    el.innerHTML = '<div class="pg l"><img alt=""></div><div class="pg r"><img alt=""></div>';
-    wall.appendChild(el);
-    feedQ = [];
-    book = { el, L: el.querySelector(".pg.l"), R: el.querySelector(".pg.r"), right: feed(), k: 0 };
-    setPage(book.L, feed()); setPage(book.R, book.right);
-  }
-  // 한 장 넘기기: 지금 오른쪽 사진(앞면)이 왼쪽으로 넘어가며 뒷면(back)이 새 왼쪽, 그 밑에서 next가 새 오른쪽으로 드러남
-  function turn(back, next, dur) {
-    const b = book; if (!b) return Promise.resolve();
-    const k = ++b.k, leaf = document.createElement("div"); leaf.className = "leaf";
-    leaf.innerHTML = '<div class="face front"><img alt=""></div><div class="face back"><img alt=""></div>';
-    setPage(leaf.querySelector(".front"), b.right); setPage(leaf.querySelector(".back"), back);
-    b.el.appendChild(leaf);
-    b.right = next; setPage(b.R, next);
-    // 넘어가는 중간(90°)에 쌓이는 순서를 바꿈: 오른쪽에선 먼저 넘긴 장이 위, 왼쪽에 내려앉을 땐 나중 장이 위
-    const lo = 1000 - (k % 900), hi = 2000 + (k % 900);
-    const a = leaf.animate([
-      { offset: 0, transform: "rotateY(0deg)", zIndex: lo },
-      { offset: .5, transform: "rotateY(-90deg)", zIndex: lo },
-      { offset: .5, transform: "rotateY(-90deg)", zIndex: hi },
-      { offset: 1, transform: "rotateY(-180deg)", zIndex: hi },
-    ], { duration: dur, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
-    return a.finished.then(() => { setPage(b.L, back); leaf.remove(); }, () => leaf.remove());
-  }
-  // 평소: 4.5초마다 한 장 (추첨·공개 중이 아닐 때)
+  // 평소: 5초마다 맨 위 한 장이 천천히 넘어가고 맨 아래에 새 사진
   setInterval(() => {
-    if (busy || !book || reduced.matches || $("reveal").classList.contains("on")) return;
-    turn(feed(), feed(), 1400);
-  }, 4500);
+    if (busy || !pile || reduced.matches || $("reveal").classList.contains("on")) return;
+    flick(1300); addBottom(feed());
+  }, 5000);
 
-  // 추첨: 처음엔 몇 장 넘기다 → 쫘라락 빨라졌다가 → 점점 느려지며 마지막 장 오른쪽에 당첨 사진
+  // 추첨: 더미가 화면 가득 커짐 → 휙휙 쫘라락 → 점점 느려지며 마지막 한 장(당첨 사진)이 남음
   async function riffle(winner) {
-    if (!book) buildBook();
-    const b = book; $("wall").classList.add("spin");
+    if (!pile) buildWall();
+    document.body.classList.add("drawing"); setStack(G.big, true);
     const plan = [];
-    if (reduced.matches) { for (let i = 0; i < 12; i++) plan.push(220 + i * 30); }
+    if (reduced.matches) { for (let i = 0; i < 10; i++) plan.push(260 + i * 30); }
     else {
-      let iv = 520; while (iv > 75) { plan.push(iv); iv *= .7; }
-      for (let i = 0; i < 30; i++) plan.push(70);
-      iv = 70; while (iv < 680) { iv *= 1.22; plan.push(iv); }
+      let iv = 430; while (iv > 90) { plan.push(iv); iv *= .78; }
+      for (let i = 0; i < 26; i++) plan.push(85);
+      iv = 85; while (iv < 760) { iv *= 1.2; plan.push(iv); }
     }
-    let last = Promise.resolve();
+    while (cards.length > plan.length + 1) cards.shift().remove();
+    await sleep(800);
+    let planted = false, last = Promise.resolve();
     for (let i = 0; i < plan.length; i++) {
-      const isLast = i === plan.length - 1, dur = Math.min(1150, Math.max(420, plan[i] * 3));
-      let next = isLast ? winner : feed();
-      if (!isLast && next.id === winner.id) next = feed();
-      last = turn(feed(), next, dur); flip(i);
+      const left = plan.length - i;
+      if (cards.length < left + 1) addBottom(feed(winner.id));
+      if (!planted && cards.length === left + 1) {   // 마지막까지 남을 맨 아래 장에 당첨 사진을 깔아 둠 (위의 사진들에 가려 안 보임)
+        planted = true; const b = cards[0];
+        b._p = winner; b._sharp = false; b.querySelector("img").src = thumb(winner.id);
+        b._q = spot(true); b.style.transform = T(b._q);
+        sharpen(b);
+      }
+      last = flick(Math.min(950, Math.max(420, plan[i] * 3.4))); flip(i);
       await sleep(plan[i]);
     }
     await last;
-    b.el.classList.add("hot"); fanfare();
-    await sleep(1100);
-    return b.R;
+    const w = cards[cards.length - 1];
+    w.classList.add("hot"); w.style.transform = T(w._q) + " scale(1.03)"; fanfare();
+    await sleep(1200);
+    return w;
   }
 
   function syncCount() {
@@ -453,15 +401,13 @@ export async function onRequestGet() {
     const p = pool(); if (!p.length) { busy = false; syncCount(); return; }
     const picked = await nextPicked(p);
     const winner = picked || p[rand(p.length)];
-    if (!reel.rows.length) buildWall();
     const pre = new Image(); pre.src = full(winner.id);   // 크게 보여 줄 원본을 미리 불러 둠
     const el = await riffle(winner);
     winners.push({ id: winner.id, at: new Date().toISOString() }); save(winners);
     if (picked) usePicked(winner.id);
     reveal(winner.id, winners.length, el);
     await sleep(350);
-    $("wall").classList.remove("spin"); if (book) book.el.classList.remove("hot");
-    document.querySelectorAll(".tile").forEach(markTile);
+    document.body.classList.remove("drawing"); buildWall();
     busy = false; syncCount(); renderWinners();
   }
 
@@ -476,7 +422,7 @@ export async function onRequestGet() {
       sel.innerHTML = '<option value="">모든 날짜</option>';
       for (const d of days) { const o = document.createElement("option"); o.value = d; o.textContent = d.replace(/-/g, ". ") + " (" + all.filter(p => dayOf(p.created) === d).length + "장)"; sel.appendChild(o); }
       sel.value = days.includes(cur) ? cur : "";
-      if (!keepWall && (all.length !== before || !reel.rows.length)) rebuildSoft();
+      if (!keepWall && (all.length !== before || !pile)) rebuildSoft();
     } catch (e) { $("count").textContent = "사진 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요 (" + e.message + ")"; return; }
     syncCount();
   }
@@ -487,7 +433,7 @@ export async function onRequestGet() {
   const toggleFs = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
   $("fs").onclick = toggleFs;
   // 새 사진이 들어오면 살짝 사라졌다 다시 채움
-  function rebuildSoft() { const w = $("wall"); if (!reel.rows.length) { buildWall(); return; } w.style.opacity = 0; setTimeout(() => { if (!busy) buildWall(); w.style.opacity = 1; }, 360); }
+  function rebuildSoft() { if (!pile) { buildWall(); return; } pile.el.style.opacity = 0; setTimeout(() => { if (!busy) buildWall(); }, 360); }
   // 설정 버튼 자동 숨김
   let uiT = 0;
   function calm() { clearTimeout(uiT); if (!document.querySelector(".ctrl:focus-within")) document.body.classList.add("calm"); }
