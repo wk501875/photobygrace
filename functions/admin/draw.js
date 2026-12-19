@@ -87,15 +87,26 @@ export async function onRequestGet() {
   .tile img.ok { opacity:1; }
   .tile .badge { position:absolute; z-index:1; left:6px; top:6px; font-family:"Jua",sans-serif; font-size:13px; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; box-shadow:0 0 0 2px #fff; }
   .tile.won img { filter:grayscale(.6) brightness(.55); }
-  .wall.spin .row:not(.target) { opacity:.28; }
-  /* 가운데 금색 틀: 추첨 줄의 한가운데에 고정, 사진이 그 밑을 지나가다 멈춤 */
-  .aim { position:absolute; z-index:3; border:6px solid var(--gold); border-radius:12px; pointer-events:none; opacity:0;
-         box-shadow:0 0 0 3px #fff, 0 0 40px 8px rgba(255,210,74,.75), inset 0 0 24px rgba(255,210,74,.35);
-         transition:opacity .3s ease, transform .3s var(--ease-out); }
-  .wall.spin .aim { opacity:1; }
-  .tile { transition:opacity .35s ease; }
-  .wall.locked .tile:not(.hot) { opacity:.3; }
-  .aim.lock { transform:scale(1.06); }
+  /* 뒤에서 흐르는 사진 줄은 배경으로만 (은은하게) */
+  .wall .row { opacity:.3; }
+  .wall.spin .row { opacity:.16; }
+
+  /* ---- 가운데: 추억 앨범 — 한 장씩 넘어가다 추첨 때 쫘라락 넘어가고 당첨 사진에서 멈춤 ---- */
+  .book { position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%); perspective:2800px; }
+  .book::before { content:""; position:absolute; left:3%; right:3%; bottom:-14px; height:30px; border-radius:50%; background:rgba(0,8,40,.55); filter:blur(14px); }
+  .pg, .face { position:absolute; top:0; width:var(--pw); height:var(--ph); background:#F7EFDF; overflow:hidden; }
+  .pg.l { left:0; border-radius:12px 3px 3px 12px; box-shadow:-2px 3px 0 #E9DDC4, -4px 6px 0 #DACCAF, -6px 9px 0 #C9B996; }
+  .pg.r { left:var(--pw); border-radius:3px 12px 12px 3px; box-shadow:2px 3px 0 #E9DDC4, 4px 6px 0 #DACCAF, 6px 9px 0 #C9B996; transition:box-shadow .3s ease; }
+  .pg img, .face img { position:absolute; left:7%; right:7%; top:5.5%; bottom:5.5%; width:86%; height:89%; object-fit:cover; object-position:50% 0; border-radius:3px;
+                       box-shadow:0 2px 6px rgba(60,40,20,.28); background:#EDE3CF; }
+  /* 가운데 접히는 곳의 그늘 */
+  .pg.l::after, .face.back::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(120,90,50,.05) 0%, transparent 70%, rgba(80,55,25,.28) 100%); }
+  .pg.r::after, .face.front::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(80,55,25,.3) 0%, transparent 30%, rgba(120,90,50,.05) 100%); }
+  .leaf { position:absolute; top:0; left:var(--pw); width:var(--pw); height:var(--ph); transform-origin:0 50%; transform-style:preserve-3d; }
+  .face { left:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .face.front { border-radius:3px 12px 12px 3px; }
+  .face.back { transform:rotateY(180deg); border-radius:12px 3px 3px 12px; }
+  .book.hot .pg.r { box-shadow:0 0 0 5px var(--gold), 0 0 0 9px #fff, 0 0 60px 14px rgba(255,210,74,.75); }
   .empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:8px; font-family:"Jua",sans-serif; font-size:30px; color:var(--snow); }
   .empty small { font-family:"Noto Sans KR",sans-serif; font-size:17px; color:rgba(244,248,255,.85); }
 
@@ -127,7 +138,9 @@ export async function onRequestGet() {
   /* 사진은 처음부터 최종 크기로 놓고 transform으로만 움직임 (벽의 그 자리 → 가운데). 닫을 때는 짧게 사라짐 */
   .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(3,14,60,0); transition:background-color .5s ease; cursor:pointer; outline:none; }
   .reveal.on { display:block; }
-  .reveal.show { background:rgba(3,14,60,.9); }
+  .reveal.show { background:rgba(3,14,60,.95); }
+  .center { transition:opacity .25s ease; }
+  body.revealing .center { opacity:0; }
   .reveal img { position:fixed; border-radius:10px; border:6px solid #fff; object-fit:contain; background:#fff; transform-origin:0 0; will-change:transform;
                 transition:transform .8s var(--ease-out), opacity .3s ease;
                 box-shadow:0 0 0 4px var(--gold), 0 0 160px -10px rgba(255,210,74,.65), 0 40px 90px -30px #000; }
@@ -141,9 +154,9 @@ export async function onRequestGet() {
     #snow { display:none; }
     .reveal img { transition:opacity .3s ease; }
     .reveal .msg { transform:none; transition:opacity .3s ease; }
-    .aim.lock { transform:none; }
   }
-  .reveal .msg .title { font-size:clamp(42px,6vw,84px); }
+  .reveal .msg .cheer { display:inline-block; font-family:"Jua",sans-serif; font-size:clamp(44px,5.6vw,86px); line-height:1.1; color:#FFF6E4; letter-spacing:.02em;
+                        text-shadow:0 .035em 0 #DCC29B, 0 .07em 0 #B79367, 0 .14em .35em rgba(0,0,0,.5), 0 0 .8em rgba(255,201,40,.35); }
   .reveal .msg #msgSub { display:inline-block; margin-top:14px; background:var(--cream); color:#1E2A4A; font-weight:900; font-size:clamp(16px,1.7vw,24px);
                       padding:.45em 1.4em; border-radius:999px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #F2B3AA, 0 8px 24px -10px rgba(0,0,0,.6); }
   .reveal .msg #msgSub em { font-style:normal; color:var(--red); }
@@ -170,7 +183,7 @@ export async function onRequestGet() {
   <img class="deco gifts" src="/assets/draw/gifts.webp" width="800" height="230" alt=""><img class="deco tree" src="/assets/draw/tree.webp" width="580" height="424" alt="">
   <div class="center"><div class="total" id="total"></div><button class="go" id="go" type="button" disabled>추첨하기</button></div>
 </div>
-<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="msgTitle" aria-describedby="msgSub" tabindex="-1"><img id="big" alt="당첨 사진"><div class="msg"><div class="title" id="msgTitle" role="heading" aria-level="2" aria-label="축하합니다!"><span class="w"><span class="ch red" data-t="축">축</span><span class="ch red" data-t="하">하</span><span class="ch red" data-t="합">합</span><span class="ch red" data-t="니">니</span><span class="ch red" data-t="다">다</span><span class="ch red" data-t="!">!</span></span></div><br><span id="msgSub"></span><span class="sr">화면을 누르거나 Esc를 누르면 닫혀요</span></div></div>
+<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="msgTitle" aria-describedby="msgSub" tabindex="-1"><img id="big" alt="당첨 사진"><div class="msg"><h2 class="cheer" id="msgTitle" style="margin:0">축하합니다!</h2><br><span id="msgSub"></span><span class="sr">화면을 누르거나 Esc를 누르면 닫혀요</span></div></div>
 <script>
   const $ = (id) => document.getElementById(id);
   const KEY = "pbg-draw-winners";
@@ -188,7 +201,7 @@ export async function onRequestGet() {
 
   // ---- 사진 줄: 지금까지 찍힌 사진들이 줄지어 천천히 흘러감 (줄마다 방향이 반대) ----
   const mod = (a, n) => ((a % n) + n) % n;
-  let reel = { rows: [], W: 0, tw: 0, th: 0, s: 0 }, spinning = null;
+  let reel = { rows: [], W: 0, tw: 0, th: 0, s: 0 };
   function markTile(el) {
     const wi = winners.findIndex(w => w.id === el.dataset.id);
     el.classList.toggle("won", wi >= 0);
@@ -218,8 +231,8 @@ export async function onRequestGet() {
     wall.innerHTML = ""; reel.rows = [];
     if (!list.length) { wall.innerHTML = '<div class="empty">아직 찍힌 사진이 없어요<small>포토부스에서 찍은 사진이 여기에 바로 올라와요</small></div>'; return; }
     const W = wall.clientWidth, H = wall.clientHeight, gap = W > 900 ? 18 : 10;
-    const rows = Math.max(1, Math.min(3, Math.floor((H - 20 + gap) / (250 + gap))));
-    const th = Math.min(600, (H - 20 - gap * (rows - 1)) / rows), tw = th / 1.5;
+    const rows = Math.max(1, Math.min(4, Math.floor((H - 20 + gap) / (150 + gap))));
+    const th = Math.min(260, (H - 20 - gap * (rows - 1)) / rows), tw = th / 1.5;
     reel = { rows: [], W, tw, th, s: tw + gap };
     const y0 = (H - (rows * th + (rows - 1) * gap)) / 2;
     const perRow = Math.ceil(W / reel.s) + 1, split = list.length >= rows * perRow * 1.3;   // 사진이 많으면 줄마다 나눠서, 적으면 줄마다 전부 (순서는 다르게)
@@ -232,70 +245,90 @@ export async function onRequestGet() {
       const R = { el, track, seq, tiles: [], dir: r % 2 ? -1 : 1, off: rand(seq.length) * reel.s, cur: 0, top: y0 + r * (th + gap) };
       R.cur = R.dir * idleSpeed(); renderRow(R); reel.rows.push(R);
     }
-    const aim = document.createElement("div"); aim.className = "aim"; aim.id = "aim"; wall.appendChild(aim);
-    paint();
+    paint(); buildBook();
   }
   const idleSpeed = () => reduced.matches ? 0 : Math.max(36, reel.W / 40);   // 평소: 화면 폭을 40초에 지나가는 속도
   function paint() { for (const R of reel.rows) R.track.style.transform = "translate3d(" + (-mod(R.off, R.L)) + "px,0,0)"; }
   let lastT = 0;
   (function frame(t) {
     const dt = Math.min(.05, lastT ? (t - lastT) / 1000 : 0); lastT = t;
-    if (spinning) spinning.step(t, dt);
-    else for (const R of reel.rows) { R.cur += (R.dir * idleSpeed() - R.cur) * Math.min(1, dt * 1.2); R.off += R.cur * dt; }
+    for (const R of reel.rows) { R.cur += (R.dir * idleSpeed() - R.cur) * Math.min(1, dt * 1.2); R.off += R.cur * dt; }
     if (reel.rows.length) paint();
     requestAnimationFrame(frame);
   })(0);
 
-  // ---- 추첨: 모든 줄이 확 빨라졌다가 → 천천히 멈추며 가운데 금색 틀 안에 당첨 사진이 딱 섬 ----
-  function spin(winner) {
-    return new Promise((done) => {
-      const rows = reel.rows, R = rows[Math.floor((rows.length - 1) / 2)], wall = $("wall"), aim = $("aim");
-      rows.forEach(x => x.el.classList.toggle("target", x === R));
-      Object.assign(aim.style, { left: reel.W / 2 - reel.tw / 2 - 9 + "px", top: R.top - 9 + "px", width: reel.tw + 18 + "px", height: reel.th + 18 + "px" });
-      aim.classList.remove("lock"); wall.classList.add("spin");
-      const VMAX = reduced.matches ? 1300 : Math.max(2200, reel.W * 1.5), T1 = .9, T2 = reduced.matches ? .6 : 1.6, T3n = 3.6;
-      const t0 = performance.now(), v0 = rows.map(x => x.cur);
-      let tc = 0, D = 0, T3 = 1, x0 = 0, jw = -1, lastIdx = null, lastTick = 0, step = 0, finished = false;
-      const plan = () => {
-        x0 = R.off; const n = R.seq.length, s = reel.s, L = R.L;
-        const nominal = Math.max(VMAX * T3n / 3, reel.W + 2 * s);
-        const tgt = (j) => mod(j * s + reel.tw / 2 - reel.W / 2, L);
-        const Dfor = (j, lo) => lo + mod(R.dir * (tgt(j) - x0) - lo, L);
-        jw = R.seq.findIndex(p => p.id === winner.id);
-        if (jw >= 0 && L <= nominal * 1.6) D = Dfor(jw, nominal * .8);
-        else {   // 당첨 사진을 "멈출 자리"(지금은 화면 밖)에 넣어 둠
-          const jn = Math.round(mod(x0 + R.dir * nominal + reel.W / 2 - reel.tw / 2, L) / s) % n;
-          if (jw >= 0 && jw !== jn) { R.seq[jw] = R.seq[jn]; paintIndex(R, jw); }
-          R.seq[jn] = winner; paintIndex(R, jn); jw = jn; D = Dfor(jw, nominal - s);
-        }
-        T3 = 3 * D / VMAX;
-      };
-      const finish = () => {
-        finished = true; rows.forEach(x => x.cur = 0);
-        const wr = wall.getBoundingClientRect(), cx = wr.left + reel.W / 2;
-        let best = null, bd = 1e9;
-        for (const t of R.tiles) if (t.j === jw) { const r = t.el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = t.el; } }
-        if (best) best.classList.add("hot"); wall.classList.add("locked"); aim.classList.add("lock"); fanfare();
-        setTimeout(() => done(best), 1000);
-      };
-      spinning = { step(t, dt) {
-        if (finished) return;
-        const e = (t - t0) / 1000;
-        if (e < T1 + T2) {
-          const k = e < T1 ? (1 - Math.cos(Math.PI * e / T1)) / 2 : 1;
-          rows.forEach((x, i) => { x.cur = v0[i] * (1 - k) + x.dir * VMAX * k; x.off += x.cur * dt; });
-        } else {
-          if (!tc) { tc = e; plan(); }
-          const u = Math.min(1, (e - tc) / T3), f = 1 - Math.pow(1 - u, 3), v = VMAX * (1 - u) * (1 - u);
-          rows.forEach(x => { x.cur = x.dir * v; if (x === R) x.off = x0 + R.dir * D * f; else x.off += x.cur * dt; });
-          if (u >= 1) { paint(); finish(); return; }
-        }
-        // 가운데 틀을 사진이 하나 지날 때마다 "틱"
-        const idx = Math.floor((R.off + reel.W / 2) / reel.s);
-        if (lastIdx !== null && idx !== lastIdx && t - lastTick > 34) { tick(step++); lastTick = t; }
-        lastIdx = idx;
-      } };
-    });
+  // ---- 추억 앨범: 사진 한 장 = 한 쪽. 평소엔 천천히 한 장씩, 추첨 땐 쫘라락 넘어가다 마지막 오른쪽에 당첨 사진 ----
+  let book = null, feedQ = [];
+  function feed() {
+    if (!feedQ.length) feedQ = shuffle(inDay());
+    return feedQ.pop();
+  }
+  function setPage(el, p) {
+    const img = el.querySelector("img");
+    if (img.dataset.id === p.id) return;
+    img.dataset.id = p.id; img.src = thumb(p.id);
+  }
+  function buildBook() {
+    const wall = $("wall"); if (!inDay().length) { book = null; return; }
+    const H = wall.clientHeight, W = wall.clientWidth;
+    let ph = H - 30, pw = ph * .68;
+    if (pw * 2 > W * .9) { pw = W * .45; ph = pw / .68; }
+    const el = document.createElement("div"); el.className = "book";
+    Object.assign(el.style, { width: pw * 2 + "px", height: ph + "px" });
+    el.style.setProperty("--pw", pw + "px"); el.style.setProperty("--ph", ph + "px");
+    el.innerHTML = '<div class="pg l"><img alt=""></div><div class="pg r"><img alt=""></div>';
+    wall.appendChild(el);
+    feedQ = [];
+    book = { el, L: el.querySelector(".pg.l"), R: el.querySelector(".pg.r"), right: feed(), k: 0 };
+    setPage(book.L, feed()); setPage(book.R, book.right);
+  }
+  // 한 장 넘기기: 지금 오른쪽 사진(앞면)이 왼쪽으로 넘어가며 뒷면(back)이 새 왼쪽, 그 밑에서 next가 새 오른쪽으로 드러남
+  function turn(back, next, dur) {
+    const b = book; if (!b) return Promise.resolve();
+    const k = ++b.k, leaf = document.createElement("div"); leaf.className = "leaf";
+    leaf.innerHTML = '<div class="face front"><img alt=""></div><div class="face back"><img alt=""></div>';
+    setPage(leaf.querySelector(".front"), b.right); setPage(leaf.querySelector(".back"), back);
+    b.el.appendChild(leaf);
+    b.right = next; setPage(b.R, next);
+    // 넘어가는 중간(90°)에 쌓이는 순서를 바꿈: 오른쪽에선 먼저 넘긴 장이 위, 왼쪽에 내려앉을 땐 나중 장이 위
+    const lo = 1000 - (k % 900), hi = 2000 + (k % 900);
+    const a = leaf.animate([
+      { offset: 0, transform: "rotateY(0deg)", zIndex: lo },
+      { offset: .5, transform: "rotateY(-90deg)", zIndex: lo },
+      { offset: .5, transform: "rotateY(-90deg)", zIndex: hi },
+      { offset: 1, transform: "rotateY(-180deg)", zIndex: hi },
+    ], { duration: dur, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
+    return a.finished.then(() => { setPage(b.L, back); leaf.remove(); }, () => leaf.remove());
+  }
+  // 평소: 4.5초마다 한 장 (추첨·공개 중이 아닐 때)
+  setInterval(() => {
+    if (busy || !book || reduced.matches || $("reveal").classList.contains("on")) return;
+    turn(feed(), feed(), 1400);
+  }, 4500);
+
+  // 추첨: 처음엔 몇 장 넘기다 → 쫘라락 빨라졌다가 → 점점 느려지며 마지막 장 오른쪽에 당첨 사진
+  async function riffle(winner) {
+    if (!book) buildBook();
+    const b = book; $("wall").classList.add("spin");
+    const plan = [];
+    if (reduced.matches) { for (let i = 0; i < 12; i++) plan.push(220 + i * 30); }
+    else {
+      let iv = 520; while (iv > 75) { plan.push(iv); iv *= .7; }
+      for (let i = 0; i < 30; i++) plan.push(70);
+      iv = 70; while (iv < 680) { iv *= 1.22; plan.push(iv); }
+    }
+    let last = Promise.resolve();
+    for (let i = 0; i < plan.length; i++) {
+      const isLast = i === plan.length - 1, dur = Math.min(1150, Math.max(420, plan[i] * 3));
+      let next = isLast ? winner : feed();
+      if (!isLast && next.id === winner.id) next = feed();
+      last = turn(feed(), next, dur); flip(i);
+      await sleep(plan[i]);
+    }
+    await last;
+    b.el.classList.add("hot"); fanfare();
+    await sleep(1100);
+    return b.R;
   }
 
   function syncCount() {
@@ -338,6 +371,16 @@ export async function onRequestGet() {
   }
   // 사진이 바뀔 때마다 짧은 "틱" (느려질수록 조금씩 높아짐)
   const tick = (step) => { tone(1500 + Math.min(step, 40) * 12, 0, .05, "triangle", .22); tone(3000, 0, .02, "sine", .05); };
+  // 종이 넘기는 소리: 짧은 잡음을 걸러서 "샥"
+  let noiseBuf = null;
+  function flip(step) {
+    const a = audio(); if (!a) return;
+    if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * .2, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+    src.buffer = noiseBuf; bp.type = "bandpass"; bp.frequency.value = 1800 + Math.random() * 1600; bp.Q.value = .9;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t); src.stop(t + .2);
+  }
   // 멈추는 순간 "딩", 이어서 밝은 장조 팡파레
   function fanfare() {
     tone(1568, 0, .9, "sine", .35); tone(2349, 0, .7, "sine", .12);
@@ -347,7 +390,7 @@ export async function onRequestGet() {
     for (let k = 0; k < 10; k++) tone(2000 + Math.random() * 3000, 1 + Math.random() * 1.2, .12, "sine", .05);   // 반짝이
   }
   function syncSound() { const b = $("snd"); b.textContent = soundOn ? "소리 켜짐" : "소리 꺼짐"; b.setAttribute("aria-pressed", String(soundOn)); }
-  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SND, soundOn ? "on" : "off"); } catch {} syncSound(); if (soundOn) tick(0); };
+  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SND, soundOn ? "on" : "off"); } catch {} syncSound(); if (soundOn) flip(0); };
   syncSound();
   let closeT = 0, lastFocus = null;
   function reveal(id, no, fromEl) {
@@ -358,7 +401,7 @@ export async function onRequestGet() {
     const from = fromEl ? fromEl.getBoundingClientRect() : null;
     big.onload = null; big.style.opacity = 0; big.src = full(id);
     lastFocus = document.activeElement;
-    rv.classList.add("on"); rv.focus({ preventScroll: true });
+    rv.classList.add("on"); document.body.classList.add("revealing"); rv.focus({ preventScroll: true });
     const go = () => {
       // 최종 자리(가운데)에 먼저 놓고, 벽의 타일 자리에서 시작하도록 transform을 거꾸로 걸었다가 풀어 줌 (FLIP)
       const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = innerHeight * .7, maxW = innerWidth * .86;
@@ -381,6 +424,7 @@ export async function onRequestGet() {
   function closeReveal() {
     const rv = $("reveal"); if (!rv.classList.contains("on") || rv.classList.contains("out")) return false;
     rv.classList.add("out");
+    document.body.classList.remove("revealing");
     closeT = setTimeout(() => { rv.classList.remove("on", "show", "out"); }, 230);
     const back = lastFocus && lastFocus !== document.body && lastFocus.isConnected && !lastFocus.disabled ? lastFocus : $("go");
     back.focus({ preventScroll: true });
@@ -399,7 +443,7 @@ export async function onRequestGet() {
   }
   const usePicked = (id) => fetch("/admin/rig", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ remove: id }) }).catch(() => {});
 
-  // ---- 추첨: 금색 테두리가 사진 사이를 옮겨 다니다 점점 느려지며 당첨 사진에 멈춤 ----
+  // ---- 추첨 ----
   async function draw() {
     if (busy) return;
     if (closeReveal()) return;
@@ -411,12 +455,12 @@ export async function onRequestGet() {
     const winner = picked || p[rand(p.length)];
     if (!reel.rows.length) buildWall();
     const pre = new Image(); pre.src = full(winner.id);   // 크게 보여 줄 원본을 미리 불러 둠
-    const el = await spin(winner);
+    const el = await riffle(winner);
     winners.push({ id: winner.id, at: new Date().toISOString() }); save(winners);
     if (picked) usePicked(winner.id);
     reveal(winner.id, winners.length, el);
     await sleep(350);
-    $("wall").classList.remove("spin", "locked"); $("aim").classList.remove("lock"); document.querySelectorAll(".tile.hot").forEach(t => t.classList.remove("hot")); spinning = null;
+    $("wall").classList.remove("spin"); if (book) book.el.classList.remove("hot");
     document.querySelectorAll(".tile").forEach(markTile);
     busy = false; syncCount(); renderWinners();
   }
