@@ -269,10 +269,10 @@ export async function onRequestGet() {
         b._q = spot(true); b.style.transform = T(b._q);
         sharpen(b);
       }
-      last = flick(Math.min(950, Math.max(420, plan[i] * 3.4))); flip(i);
+      last = flick(Math.min(950, Math.max(420, plan[i] * 3.4))); flip(i, plan[i]);
       await sleep(plan[i]);
     }
-    await last;
+    riffleEnd(); await last;
     const w = cards[cards.length - 1];
     w.classList.add("hot"); w.style.transform = T(w._q) + " scale(1.03)"; fanfare();
     await sleep(1200);
@@ -317,18 +317,49 @@ export async function onRequestGet() {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
   }
-  // 사진이 바뀔 때마다 짧은 "틱" (느려질수록 조금씩 높아짐)
-  const tick = (step) => { tone(1500 + Math.min(step, 40) * 12, 0, .05, "triangle", .22); tone(3000, 0, .02, "sine", .05); };
-  // 종이 넘기는 소리: 짧은 잡음을 걸러서 "샥"
-  let noiseBuf = null;
-  function flip(step) {
-    const a = audio(); if (!a) return;
-    if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * .2, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
-    src.buffer = noiseBuf; bp.type = "bandpass"; bp.frequency.value = 1800 + Math.random() * 1600; bp.Q.value = .9;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .16);
-    src.connect(bp); bp.connect(g); g.connect(master); src.start(t); src.stop(t + .2);
+  // ---- 쫘라락 소리 (사진 더미를 훑어 넘기는 소리) ----
+  // 사진 한 장마다: 종이 끝이 튕기는 "착착" 몇 번 + 날아가는 "휙". 빨리 넘길 땐 밑에 "쫘라라락" 깔림
+  // SOUND-START
+  function riffleKit(a, out) {
+    const nb = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const burst = (t, dur, type, f, q, vol, f2) => {
+      const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+      s.buffer = nb; fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .002); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+      s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 1.2); s.stop(t + dur + .02);
+    };
+    let bed = null;
+    return {
+      // iv: 다음 장까지 간격(ms). 짧을수록 착착이 촘촘하게
+      card(t, iv) {
+        const n = iv < 120 ? 4 : iv < 260 ? 3 : 2, gap = Math.min(.024, iv / 1000 / (n + 1));
+        for (let k = 0; k < n; k++) burst(t + k * gap + Math.random() * .004, .03, "highpass", 2200 + Math.random() * 2200, .7, .75 + Math.random() * .35);
+        burst(t, iv < 150 ? .09 : .2, "bandpass", 700, 1.1, iv < 150 ? .3 : .55, 2400);   // 휙
+        if (iv > 400) burst(t + .005, .05, "lowpass", 900, .8, .7);                          // 느릴 땐 "탁" 무게감
+      },
+      bedStart(t) {
+        if (bed) return;
+        const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+        s.buffer = nb; s.loop = true; fl.type = "bandpass"; fl.frequency.value = 3000; fl.Q.value = .6;
+        g.gain.setValueAtTime(0, t); s.connect(fl); fl.connect(g); g.connect(out); s.start(t);
+        // 아주 빠른 떨림(초당 ~28번)을 걸어 "르르르" 결을 만듦
+        const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 28; lg.gain.value = .5; lfo.connect(lg); lg.connect(g.gain); lfo.start(t);
+        bed = { s, g, lfo, lg };
+      },
+      bedLevel(t, v) { if (bed) { bed.g.gain.setTargetAtTime(v, t, .08); bed.lg.gain.setTargetAtTime(v * .8, t, .08); } },
+      bedStop(t) { if (!bed) return; const b = bed; bed = null; b.g.gain.setTargetAtTime(0, t, .12); b.lg.gain.setTargetAtTime(0, t, .12); b.s.stop(t + .8); b.lfo.stop(t + .8); },
+    };
   }
+  // SOUND-END
+  let kit = null;
+  const rk = () => { const a = audio(); if (!a) return null; if (!kit) kit = riffleKit(a, master); return { a, kit }; };
+  function flip(i, iv) {
+    const r = rk(); if (!r) return; const t = r.a.currentTime; iv = iv || 500;
+    r.kit.card(t, iv);
+    if (iv < 200) { r.kit.bedStart(t); r.kit.bedLevel(t, Math.min(.4, .4 * 90 / iv)); } else r.kit.bedLevel(t, 0);
+  }
+  function riffleEnd() { const r = rk(); if (r) r.kit.bedStop(r.a.currentTime); }
   // 멈추는 순간 "딩", 이어서 밝은 장조 팡파레
   function fanfare() {
     tone(1568, 0, .9, "sine", .35); tone(2349, 0, .7, "sine", .12);
@@ -338,7 +369,7 @@ export async function onRequestGet() {
     for (let k = 0; k < 10; k++) tone(2000 + Math.random() * 3000, 1 + Math.random() * 1.2, .12, "sine", .05);   // 반짝이
   }
   function syncSound() { const b = $("snd"); b.textContent = soundOn ? "소리 켜짐" : "소리 꺼짐"; b.setAttribute("aria-pressed", String(soundOn)); }
-  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SND, soundOn ? "on" : "off"); } catch {} syncSound(); if (soundOn) flip(0); };
+  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SND, soundOn ? "on" : "off"); } catch {} syncSound(); if (soundOn) flip(0, 500); };
   syncSound();
   let closeT = 0, lastFocus = null;
   function reveal(id, no, fromEl) {
