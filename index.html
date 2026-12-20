@@ -576,13 +576,13 @@
           <li><b>02</b>QR 비추기</li>
           <li><b>03</b>사진 저장</li>
         </ol>
-        <p class="help">QR이 안 보이거나 안 찍히면 <b>010-5920-1606</b>으로 문의해 주세요</p>
+        <p class="help">QR 문의 <b>010-5920-1606</b></p>
       </div>
       <div class="side">
         <p class="hint">다시 찍고 싶은 컷을 누르세요</p>
         <div class="steps" id="thumbs2"></div>
         <div class="row">
-          <button class="ghost retry" id="retryBtn" type="button" hidden>업로드 다시 시도</button>
+          <button class="ghost retry" id="retryBtn" type="button" hidden>다시 시도</button>
           <button class="ghost" id="saveBtn" type="button" hidden>이 기기에 저장</button>
         </div>
         <button class="cta" id="nextBtn" type="button">처음 화면으로</button>
@@ -1254,7 +1254,7 @@
         r = await fetch(url, { method: "POST", body: JSON.stringify({ name: current.name, data: b64 }) });
       } else {
         r = await fetch(url, { method: "POST", body: current.blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "" } });
-        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("'업로드 다시 시도'를 눌러 주세요.\n계속 안 되면 010-5920-1606으로 연락 주세요.", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
+        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("다시 시도해 주세요 · 문의 010-5920-1606", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
       }
       const j = await r.json();
       if (!j.ok || !j.page) throw new Error(j.error || "응답 오류");
@@ -1264,7 +1264,7 @@
     } catch (e) {
       console.error(e);
       $("qr").innerHTML = ""; $("qrTitle").textContent = "사진을 올리지 못했어요";
-      setStatus("'업로드 다시 시도'를 눌러 주세요.\n계속 안 되면 010-5920-1606으로 연락 주세요.", "err");
+      setStatus("다시 시도해 주세요 · 문의 010-5920-1606", "err");
       $("retryBtn").hidden = false;
     }
   }
