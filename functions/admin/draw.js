@@ -119,7 +119,7 @@ export async function onRequestGet() {
   /* 사진은 처음부터 최종 크기로 놓고 transform으로만 움직임 (벽의 그 자리 → 가운데). 닫을 때는 짧게 사라짐 */
   .reveal { position:fixed; inset:0; z-index:10; display:none; background:rgba(3,14,60,0); transition:background-color .5s ease; cursor:pointer; outline:none; }
   .reveal.on { display:block; }
-  .reveal.show { background:rgba(3,14,60,.95); }
+  .reveal.show { background:rgba(3,14,60,.97); }
   .center { transition:opacity .25s ease; }
   body.revealing .center { opacity:0; }
   .reveal img { position:fixed; border-radius:10px; border:6px solid #fff; object-fit:contain; background:#fff; transform-origin:0 0; will-change:transform;
@@ -141,6 +141,14 @@ export async function onRequestGet() {
   .reveal .msg #msgSub { display:inline-block; margin-top:14px; background:var(--cream); color:#1E2A4A; font-weight:900; font-size:clamp(16px,1.7vw,24px);
                       padding:.45em 1.4em; border-radius:999px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #F2B3AA, 0 8px 24px -10px rgba(0,0,0,.6); }
   .reveal .msg #msgSub em { font-style:normal; color:var(--red); }
+  /* 넓은 화면: 사진은 왼쪽에 화면 높이 가득, 축하 문구는 오른쪽 빈 자리에 */
+  .reveal.side .msg { right:auto; bottom:auto; width:clamp(300px,30vw,600px); text-align:left; transform:translateX(-14px); }
+  .reveal.side.show .msg { transform:none; }
+  .reveal.side .msg .cheer { font-size:clamp(52px,6.2vw,120px); }
+  .reveal.side .msg #msgSub { margin-top:22px; font-size:clamp(17px,1.55vw,28px); line-height:1.45; padding:.75em 1.2em; border-radius:22px; }
+  .reveal.side .msg #msgSub em { display:block; font-size:1.3em; }
+  .reveal.side .msg #msgSub .dot { display:none; }
+  @media (prefers-reduced-motion: reduce) { .reveal.side .msg { transform:none; } }
 </style></head><body>
 <div class="stars" aria-hidden="true"></div><div class="paper" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
 <i class="sparkle" aria-hidden="true" style="left:6%;top:6%"></i><i class="sparkle" aria-hidden="true" style="left:20%;top:3%;transform:scale(.7)"></i><i class="sparkle" aria-hidden="true" style="right:22%;top:5%;transform:scale(.8)"></i><i class="sparkle" aria-hidden="true" style="right:7%;top:10%"></i>
@@ -375,7 +383,7 @@ export async function onRequestGet() {
   function reveal(id, no, fromEl) {
     const rv = $("reveal"), big = $("big");
     clearTimeout(closeT); rv.classList.remove("out", "show");
-    $("msgSub").innerHTML = "<em>" + no + "번째 당첨</em> · 사진 속 주인공은 앞으로 나와 주세요";
+    $("msgSub").innerHTML = "<em>" + no + "번째 당첨</em><span class='dot'> · </span>사진 속 주인공은 앞으로 나와 주세요";
     big.alt = no + "번째 당첨 사진";
     const from = fromEl ? fromEl.getBoundingClientRect() : null;
     big.onload = null; big.style.opacity = 0; big.src = full(id);
@@ -383,11 +391,23 @@ export async function onRequestGet() {
     rv.classList.add("on"); document.body.classList.add("revealing"); rv.focus({ preventScroll: true });
     const go = () => {
       // 최종 자리(가운데)에 먼저 놓고, 벽의 타일 자리에서 시작하도록 transform을 거꾸로 걸었다가 풀어 줌 (FLIP)
-      // 아래 축하 문구 높이만 빼고 화면을 최대한 채움
-      const room = innerHeight - rv.querySelector(".msg").offsetHeight - innerHeight * .025 - 28;
-      const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = Math.max(innerHeight * .6, room - 16), maxW = innerWidth * .95;
-      let h = maxH, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
-      const L = (innerWidth - w) / 2, T = Math.max(16, (room - h) / 2 + 8);
+      const msg = rv.querySelector(".msg"), ar = big.naturalWidth / big.naturalHeight || 2 / 3;
+      msg.style.left = msg.style.top = "";
+      // 넓은 화면이면 사진을 화면 높이 가득(92%) 왼쪽에, 문구는 오른쪽에
+      rv.classList.add("side");
+      const gap = innerWidth * .035, mw = msg.offsetWidth, sideW = innerWidth * .96 - gap - mw;
+      let h = innerHeight * .92, w = h * ar, L, T;
+      if (w > sideW) { w = sideW; h = w / ar; }
+      if (sideW > 0 && h >= innerHeight * .7) {
+        L = (innerWidth - (w + gap + mw)) / 2; T = (innerHeight - h) / 2;
+        msg.style.left = (L + w + gap) + "px"; msg.style.top = Math.max(16, (innerHeight - msg.offsetHeight) / 2) + "px";
+      } else {
+        // 좁은 화면: 아래 축하 문구 높이만 빼고 화면을 최대한 채움
+        rv.classList.remove("side");
+        const room = innerHeight - msg.offsetHeight - innerHeight * .025 - 28, maxW = innerWidth * .95;
+        h = Math.max(innerHeight * .6, room - 16); w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
+        L = (innerWidth - w) / 2; T = Math.max(16, (room - h) / 2 + 8);
+      }
       big.style.transition = "none";
       Object.assign(big.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
       if (from && !reduced.matches) {
