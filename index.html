@@ -1262,7 +1262,7 @@
         r = await fetch(url, { method: "POST", body: JSON.stringify({ name: current.name, data: b64 }) });
       } else {
         r = await fetch(url, { method: "POST", body: current.blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "" } });
-        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("다시 시도해 주세요 · 문의 010-5920-1606", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
+        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("'다시 시도'를 눌러 주세요.\n안 되면 010-5920-1606으로 문의 부탁드립니다.", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
       }
       const j = await r.json();
       if (!j.ok || !j.page) throw new Error(j.error || "응답 오류");
@@ -1272,7 +1272,7 @@
     } catch (e) {
       console.error(e);
       $("qr").innerHTML = ""; $("qrTitle").textContent = "사진을 올리지 못했어요";
-      setStatus("다시 시도해 주세요 · 문의 010-5920-1606", "err");
+      setStatus("'다시 시도'를 눌러 주세요.\n안 되면 010-5920-1606으로 문의 부탁드립니다.", "err");
       $("retryBtn").hidden = false;
     }
   }
