@@ -690,12 +690,20 @@
       });
       video.srcObject = stream;
       await video.play().catch(() => {});
+      // 카메라가 끊기면(선 빠짐, 화면 꺼짐 등) 권한을 다시 묻지 않고 같은 페이지에서 다시 켬
+      stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => setTimeout(camCheck, 800)));
     } catch (e) {
       $("nocam").hidden = false;
       $("nocamMsg").textContent = "카메라를 켤 수 없어요. 카메라 권한을 허용하고 새로고침해 주세요. (" + (e.name || e) + ")";
     }
     video.classList.toggle("mirror", !!S.mirror);
   }
+
+  const camLive = () => !!stream && stream.getVideoTracks().some(t => t.readyState === "live");
+  function camCheck() { if (!camLive() && document.visibilityState === "visible") startCamera(); }
+  document.addEventListener("visibilitychange", camCheck);
+  // 권한을 나중에 허용하면 새로고침 없이 바로 켬 (크롬)
+  try { navigator.permissions.query({ name: "camera" }).then(p => { p.onchange = () => { if (p.state === "granted") camCheck(); }; }).catch(() => {}); } catch {}
 
   // ---- 소리 / 화면 켜 두기 ----
   let audio;
