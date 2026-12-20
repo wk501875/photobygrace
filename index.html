@@ -1221,7 +1221,12 @@
   }
 
   // ---- 결과 / 업로드 / QR ----
-  let current = null, uploaded = false;
+  let current = null, uploaded = false, photoId = null;
+  // 이번 촬영의 사진 ID: 처음 올릴 때 정하고, 다시 찍기·다시 시도 때는 같은 ID로 덮어씀 (새 촬영을 시작하면 reset에서 비움)
+  function makeId() {
+    const abc = "abcdefghijklmnopqrstuvwxyz0123456789", r = crypto.getRandomValues(new Uint8Array(6));
+    return Date.now().toString(36).padStart(8, "0") + Array.from(r, b => abc[b % 36]).join("");
+  }
   function stamp() {
     const d = new Date(), p = (n) => String(n).padStart(2, "0");
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
@@ -1261,7 +1266,8 @@
         });
         r = await fetch(url, { method: "POST", body: JSON.stringify({ name: current.name, data: b64 }) });
       } else {
-        r = await fetch(url, { method: "POST", body: current.blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "" } });
+        if (!photoId) photoId = makeId();
+        r = await fetch(url, { method: "POST", body: current.blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "", "X-Photo-Id": photoId } });
         if (r.status === 401) { $("qr").innerHTML = ""; setStatus("'다시 시도'를 눌러 주세요.\n안 되면 010-5920-1606으로 문의 부탁드립니다.", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
       }
       const j = await r.json();
@@ -1336,7 +1342,7 @@
     if (view !== "done") stopIdle();
     if (view === "idle") updateGuide(0);
   }
-  function reset() { shots = new Array(N()).fill(null); takes = []; picks = []; verseNow = null; liveSrc = "shots"; uploaded = false; renderThumbs(); show("idle"); }
+  function reset() { shots = new Array(N()).fill(null); takes = []; picks = []; verseNow = null; liveSrc = "shots"; uploaded = false; photoId = null; renderThumbs(); show("idle"); }
   // 홈 배경 루프 영상: 홈 화면일 때만 재생 (배터리·카메라 성능)
   const vids = [...document.querySelectorAll("#homeBg video")];
   let vOn = 0, homeVidOk = false;
