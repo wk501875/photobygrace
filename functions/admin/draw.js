@@ -253,12 +253,12 @@ export async function onRequestGet() {
     const plan = [];
     if (reduced.matches) { for (let i = 0; i < 10; i++) plan.push(260 + i * 30); }
     else {
-      let iv = 430; while (iv > 90) { plan.push(iv); iv *= .78; }
-      for (let i = 0; i < 26; i++) plan.push(85);
-      iv = 85; while (iv < 760) { iv *= 1.2; plan.push(iv); }
+      let iv = 300; while (iv > 80) { plan.push(iv); iv *= .7; }
+      for (let i = 0; i < 18; i++) plan.push(75);
+      iv = 75; while (iv < 620) { iv *= 1.3; plan.push(iv); }
     }
     while (cards.length > plan.length + 1) cards.shift().remove();
-    await sleep(800);
+    await sleep(500);
     let planted = false, last = Promise.resolve();
     for (let i = 0; i < plan.length; i++) {
       const left = plan.length - i;
@@ -275,7 +275,7 @@ export async function onRequestGet() {
     riffleEnd(); await last;
     const w = cards[cards.length - 1];
     w.classList.add("hot"); w.style.transform = T(w._q) + " scale(1.03)"; fanfare();
-    await sleep(1200);
+    await sleep(700);
     return w;
   }
 
@@ -383,9 +383,11 @@ export async function onRequestGet() {
     rv.classList.add("on"); document.body.classList.add("revealing"); rv.focus({ preventScroll: true });
     const go = () => {
       // 최종 자리(가운데)에 먼저 놓고, 벽의 타일 자리에서 시작하도록 transform을 거꾸로 걸었다가 풀어 줌 (FLIP)
-      const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = innerHeight * .7, maxW = innerWidth * .86;
+      // 아래 축하 문구 높이만 빼고 화면을 최대한 채움
+      const room = innerHeight - rv.querySelector(".msg").offsetHeight - innerHeight * .025 - 28;
+      const ar = big.naturalWidth / big.naturalHeight || 2 / 3, maxH = Math.max(innerHeight * .6, room - 16), maxW = innerWidth * .95;
       let h = maxH, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
-      const L = (innerWidth - w) / 2, T = Math.max(14, (innerHeight * .76 - h) / 2);
+      const L = (innerWidth - w) / 2, T = Math.max(16, (room - h) / 2 + 8);
       big.style.transition = "none";
       Object.assign(big.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
       if (from && !reduced.matches) {
