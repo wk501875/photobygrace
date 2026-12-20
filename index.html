@@ -203,8 +203,12 @@
   .qrcard ol li { background: var(--card); border-radius: 999px; padding: 6px 12px; }
   .qrcard ol b { font-family: var(--latin); color: var(--ink); margin-right: 4px; }
   .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  .status { font-size: 15px; line-height: 1.5; }
-  .status.ok { color: var(--ok); } .status.err { color: var(--warn); }
+  .status { font-size: 15px; line-height: 1.5; white-space: pre-line; }
+  .status.ok { color: var(--ok); } .status.err { color: var(--warn); font-weight: 600; }
+  .ghost.retry { border: 2px solid var(--warn); color: var(--warn); font-weight: 700; }
+  #qrSteps[hidden] + .help { display: none; }
+  .qrcard .help { margin: 0; font-size: 14px; color: var(--mute); }
+  .qrcard .help b { color: var(--ink); font-family: var(--latin); white-space: nowrap; }
   .spinner { width: 42px; height: 42px; border-radius: 999px; border: 3px solid var(--line); border-top-color: var(--ink); animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .hint { color: var(--mute); font-size: 14px; margin: 0; line-height: 1.5; }
@@ -572,13 +576,14 @@
           <li><b>02</b>QR 비추기</li>
           <li><b>03</b>사진 저장</li>
         </ol>
+        <p class="help">QR이 안 보이거나 안 찍히면 <b>010-5920-1606</b>으로 문의해 주세요</p>
       </div>
       <div class="side">
         <p class="hint">다시 찍고 싶은 컷을 누르세요</p>
         <div class="steps" id="thumbs2"></div>
         <div class="row">
-          <button class="ghost" id="retryBtn" type="button" hidden>업로드 다시 시도</button>
-          <button class="ghost" id="saveBtn" type="button">이 기기에 저장</button>
+          <button class="ghost retry" id="retryBtn" type="button" hidden>업로드 다시 시도</button>
+          <button class="ghost" id="saveBtn" type="button" hidden>이 기기에 저장</button>
         </div>
         <button class="cta" id="nextBtn" type="button">처음 화면으로</button>
         <div class="bye" id="bye"></div>
@@ -604,8 +609,17 @@
       <button class="save" id="installBtn" type="button" hidden>이 기기에 앱으로 설치</button>
       <p class="hint" id="installHint"></p>
     </div>
-    <p class="hint">행사 코드를 넣으면 "설정" 버튼이 사라져요. 다시 열려면 화면 오른쪽 위 모서리를 2초 동안 길게 누르세요.</p>
+    <p class="hint">설정은 화면 오른쪽 위 모서리를 3초 동안 누른 뒤 운영 코드를 넣어야 열려요.</p>
     <div class="row"><button class="ghost" value="cancel">닫기</button><button class="save" value="ok">저장</button></div>
+  </form>
+</dialog>
+
+<dialog id="gate">
+  <form method="dialog" id="gateForm" autocomplete="off">
+    <h2>Settings</h2>
+    <label>운영 코드 <input id="gateInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="hint" id="gateMsg" role="status" style="color:var(--warn)"></p>
+    <div class="row"><button class="ghost" value="cancel">닫기</button><button class="save" value="ok">열기</button></div>
   </form>
 </dialog>
 
@@ -648,10 +662,10 @@
     get() { try { return JSON.parse(localStorage.getItem("booth") || "{}"); } catch { return {}; } },
     set(v) { try { localStorage.setItem("booth", JSON.stringify(v)); } catch {} },
   };
-  let S = Object.assign({ countdown: C.countdown, mirror: C.mirror, pickMore: C.pickMore !== false, uploadUrl: "", eventCode: "", autoSave: !matchMedia("(pointer: coarse)").matches, deviceId: "" }, store.get());
+  let S = Object.assign({ countdown: C.countdown, mirror: C.mirror, pickMore: C.pickMore !== false, uploadUrl: "", eventCode: "", autoSave: false, deviceId: "" }, store.get());
   // config.settingsVersion이 올라가면 태블릿에 예전에 저장된 카운트다운·여러 장 고르기를 config 값으로 다시 맞춤 (운영 코드 등은 그대로)
   if (C.settingsVersion && S.settingsVersion !== C.settingsVersion) {
-    S.countdown = C.countdown; S.pickMore = C.pickMore !== false; S.settingsVersion = C.settingsVersion; store.set(S);
+    S.countdown = C.countdown; S.pickMore = C.pickMore !== false; S.autoSave = false; S.settingsVersion = C.settingsVersion; store.set(S);
   }
 
   $("title").textContent = C.title || "Here by Grace";
@@ -1240,7 +1254,7 @@
         r = await fetch(url, { method: "POST", body: JSON.stringify({ name: current.name, data: b64 }) });
       } else {
         r = await fetch(url, { method: "POST", body: current.blob, headers: { "Content-Type": "image/jpeg", "X-Event-Code": S.eventCode || "" } });
-        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("행사 코드가 맞지 않아요. 운영 설정에서 행사 코드를 확인해 주세요.", "err"); $("retryBtn").hidden = false; return; }
+        if (r.status === 401) { $("qr").innerHTML = ""; setStatus("'업로드 다시 시도'를 눌러 주세요.\n계속 안 되면 010-5920-1606으로 연락 주세요.", "err"); $("qrTitle").textContent = "사진을 올리지 못했어요"; $("retryBtn").hidden = false; return; }
       }
       const j = await r.json();
       if (!j.ok || !j.page) throw new Error(j.error || "응답 오류");
@@ -1250,7 +1264,7 @@
     } catch (e) {
       console.error(e);
       $("qr").innerHTML = ""; $("qrTitle").textContent = "사진을 올리지 못했어요";
-      setStatus("업로드에 실패했어요. 인터넷 연결을 확인하고 '업로드 다시 시도'를 눌러 주세요.", "err");
+      setStatus("'업로드 다시 시도'를 눌러 주세요.\n계속 안 되면 010-5920-1606으로 연락 주세요.", "err");
       $("retryBtn").hidden = false;
     }
   }
@@ -1408,7 +1422,7 @@
   document.addEventListener("fullscreenchange", syncFs); document.addEventListener("webkitfullscreenchange", syncFs); syncFs();
   // 브라우저로 열었을 때: 화면을 처음 누르면 전체 화면으로 (앱으로 설치했으면 이미 전체 화면)
   document.addEventListener("pointerdown", () => {
-    if (!fsReq || isFs() || $("settings").open) return;
+    if (!fsReq || isFs() || $("settings").open || $("gate").open) return;
     try { const r = fsReq.call(fsEl); if (r && r.catch) r.catch(() => {}); } catch {}
   }, { capture: true });
   // 앱으로 설치: 안드로이드·크롬은 설치 버튼, 아이패드·아이폰은 홈 화면에 추가 안내
@@ -1470,7 +1484,7 @@
   $("saveBtn").onclick = saveLocal;
   $("retryBtn").onclick = upload;
   document.addEventListener("keydown", (e) => {
-    if ($("settings").open || busy) return;
+    if ($("settings").open || $("gate").open || busy) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // 운영 코드 입력 중
     bumpIdle();
     if (e.key === " " || e.key === "Enter") {
@@ -1483,7 +1497,7 @@
   });
 
   // ---- 운영 설정: 행사 코드가 없으면 버튼 표시, 있으면 오른쪽 위 모서리 길게 누르기 ----
-  function syncGear() { $("gear").hidden = !!S.eventCode; syncCode(); }
+  function syncGear() { $("gear").hidden = true; $("codeBtn").hidden = true; syncCode(); }
   // 시작화면 운영 코드: 코드가 없으면 입력 창을 띄우고, 서버에서 맞는지 확인한 뒤 저장
   let codeOpen = false;   // 코드가 있어도 왼쪽 위 자물쇠 버튼으로 열어 바꿀 수 있음
   function syncCode() {
@@ -1525,10 +1539,24 @@
     } catch {}
     syncInstall(); $("settings").showModal();
   }
-  $("gear").onclick = openSettings;
+  // 손님이 못 열게: 모서리를 3초 누른 뒤 운영 코드가 맞아야 설정이 열림
+  function openGate() {
+    if (!S.eventCode) { openSettings(); return; }
+    $("gateInput").value = ""; $("gateMsg").textContent = ""; $("gate").showModal(); $("gateInput").focus();
+  }
+  $("gateForm").addEventListener("submit", async (e) => {
+    if (e.submitter && e.submitter.value !== "ok") return;
+    e.preventDefault();
+    const code = $("gateInput").value.trim(); if (!code) return;
+    let ok = code === S.eventCode;
+    if (!ok) { try { ok = (await fetch(new URL("/api/check", location.href), { method: "POST", headers: { "X-Event-Code": code } })).ok; } catch {} }
+    if (!ok) { $("gateMsg").textContent = "운영 코드가 맞지 않아요."; $("gateInput").select(); return; }
+    $("gate").close(); openSettings();
+  });
+  $("gear").onclick = openGate;
   let pressTimer = null;
   const corner = $("corner");
-  corner.addEventListener("pointerdown", () => { pressTimer = setTimeout(openSettings, 2000); });
+  corner.addEventListener("pointerdown", () => { pressTimer = setTimeout(openGate, 3000); });
   for (const ev of ["pointerup", "pointerleave", "pointercancel"]) corner.addEventListener(ev, () => clearTimeout(pressTimer));
   corner.addEventListener("contextmenu", (e) => e.preventDefault());
   $("settingsForm").addEventListener("submit", (e) => {
