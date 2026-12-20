@@ -79,17 +79,18 @@
       linear-gradient(var(--b), var(--b)) top right / var(--l) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) top right / var(--t) var(--l) no-repeat,
       linear-gradient(var(--b), var(--b)) bottom left / var(--l) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) bottom left / var(--t) var(--l) no-repeat,
       linear-gradient(var(--b), var(--b)) bottom right / var(--l) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) bottom right / var(--t) var(--l) no-repeat; }
-  .chip { position: absolute; z-index: 3; top: 34px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  .chip { position: absolute; z-index: 3; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
           background: rgba(251,248,242,.94); color: var(--ink); padding: 10px 20px 10px 10px; border-radius: 999px; font-size: 18px; font-weight: 500; white-space: nowrap; font-family: var(--head); }
   .chip b { font-family: var(--latin); font-weight: 400; font-size: 13px; letter-spacing: .08em; background: var(--ink); color: #FBF6EC; border-radius: 999px; padding: 6px 10px; }
-  .count { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
-  .ring { width: min(40%, 280px); aspect-ratio: 1; position: relative; display: grid; place-items: center; }
+  /* 카운트다운은 얼굴을 가리지 않게 오른쪽 아래 구석에 작게 */
+  .count { position: absolute; inset: 0; z-index: 2; display: grid; place-items: end; padding: 26px; pointer-events: none; }
+  .ring { width: min(20%, 168px); aspect-ratio: 1; position: relative; display: grid; place-items: center; }
   .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-  .ring circle { fill: rgba(40,30,22,.26); stroke: #FBF6EC; stroke-width: 2.5; stroke-dasharray: 289; stroke-dashoffset: 0; }
+  .ring circle { fill: rgba(40,30,22,.4); stroke: #FBF6EC; stroke-width: 2.5; stroke-dasharray: 289; stroke-dashoffset: 0; }
   .ring.tick circle { animation: drain 1s linear forwards; }
   @keyframes drain { to { stroke-dashoffset: 289; } }
-  .ring span { position: relative; font-family: var(--display); color: #FBF6EC; font-size: clamp(110px, 16vw, 230px); line-height: 1; text-shadow: 0 2px 24px rgba(40,30,22,.35); }
-  .ring.ready span { font-family: var(--head); font-weight: 700; font-size: clamp(30px, 4vw, 46px); }
+  .ring span { position: relative; font-family: var(--display); color: #FBF6EC; font-size: clamp(64px, 8.5vw, 124px); line-height: 1; text-shadow: 0 2px 24px rgba(40,30,22,.35); }
+  .ring.ready span { font-family: var(--head); font-weight: 700; font-size: clamp(20px, 2.4vw, 30px); }
   /* 주님과 함께: 카메라 왼쪽 아래에 예수님 포즈 (합성과 같은 자리·크기: 높이 98%, 폭 55%까지) */
   .jguide { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
   .jguide img { position: absolute; max-width: none; filter: drop-shadow(0 6px 18px rgba(0,0,0,.22)); }
@@ -105,7 +106,7 @@
   /* 촬영 중(가로): 패널을 숨기고 카메라를 화면 가득 */
   .app.shooting { grid-template-columns: 1fr; }
   .app.shooting .panel { display: none; }
-  .app.shooting .chip { font-size: 24px; top: 40px; padding: 12px 26px 12px 12px; }
+  .app.shooting .chip { font-size: 24px; bottom: 34px; padding: 12px 26px 12px 12px; }
   .app.shooting .chip b { font-size: 15px; }
 
   /* ---------- 패널 ---------- */
